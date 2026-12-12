@@ -317,8 +317,8 @@ private fun SettlementStatisticsContent(
     gameState: GameState,
     numberFormatMode: NumberFormatMode
 ) {
-    val moneyMultPct = gameState.globalIncomeMultiplier * gameState.moneyYieldMultiplier * 100.0
-    val faithMultPct = gameState.globalIncomeMultiplier * gameState.faithYieldMultiplier * 100.0
+    val moneyMultPct = gameState.finalMoneyMultiplier * 100.0
+    val faithMultPct = gameState.finalFaithMultiplier * 100.0
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -523,7 +523,7 @@ private fun StatItem(
 }
 
 private fun formatMultiplier(pct: Double, mode: NumberFormatMode): String {
-    return if (pct < 1_000_000.0) {
+    return if (pct < 1000.0) {
         String.format(Locale.US, "%.1f%%", pct)
     } else {
         "${NumberFormatter.format(pct, mode)}%"

@@ -26,7 +26,8 @@ object OfflineProgressCalculator {
         maxWorship: Double,
         followerIntervalSec: Double,
         incomePerFollower: Double,
-        globalIncomeMultiplier: Double = 1.0,
+        moneyMultiplier: Double = 1.0,
+        faithMultiplier: Double = 1.0,
         targetsPerAction: Int = 1
     ): OfflineResult {
         val maxAllowedSec = maxOfflineHours * 3600.0
@@ -79,10 +80,10 @@ object OfflineProgressCalculator {
                 val (m, f) = BinomialYieldCalculator.calculateYield(
                     followers = currentFollowers,
                     yieldPerFollower = incomePerFollower,
-                    globalMultiplier = globalIncomeMultiplier
+                    globalMultiplier = 1.0
                 )
-                totalMoneyGained += m
-                totalFaithGained += f
+                totalMoneyGained += m * moneyMultiplier
+                totalFaithGained += f * faithMultiplier
             }
         }
 

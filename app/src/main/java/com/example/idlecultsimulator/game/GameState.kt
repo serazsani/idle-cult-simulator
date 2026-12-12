@@ -89,6 +89,24 @@ data class GameState(
         get() = convertedFollowersCount + bonusFollowersCount
 
     /**
+     * Income multiplier factor (+1% per total eldritch point gained, spent or unspent).
+     */
+    val eldritchIncomeBonusMultiplier: Double
+        get() = 1.0 + (maxOf(totalEldritchPointsObtained, eldritchPoints) * 0.01)
+
+    /**
+     * Final calculated Money multiplier including global, worldly/supernatural upgrades, and eldritch points bonus.
+     */
+    val finalMoneyMultiplier: Double
+        get() = globalIncomeMultiplier * moneyYieldMultiplier * eldritchIncomeBonusMultiplier
+
+    /**
+     * Final calculated Faith multiplier including global, worldly/supernatural upgrades, and eldritch points bonus.
+     */
+    val finalFaithMultiplier: Double
+        get() = globalIncomeMultiplier * faithYieldMultiplier * eldritchIncomeBonusMultiplier
+
+    /**
      * Sacrifice option becomes available when all residents in the current settlement are converted.
      */
     val canSacrifice: Boolean

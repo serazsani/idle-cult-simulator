@@ -40,10 +40,10 @@ class GameEngine(
                 val (m, f) = BinomialYieldCalculator.calculateYield(
                     followers = followers,
                     yieldPerFollower = currentState.resourcePerFollower,
-                    globalMultiplier = currentState.globalIncomeMultiplier
+                    globalMultiplier = 1.0
                 )
-                newMoney += m * currentState.moneyYieldMultiplier
-                newFaith += f * currentState.faithYieldMultiplier
+                newMoney += m * currentState.finalMoneyMultiplier
+                newFaith += f * currentState.finalFaithMultiplier
             }
         }
 
@@ -797,7 +797,8 @@ class GameEngine(
             maxWorship = currentState.currentMaxWorship,
             followerIntervalSec = currentState.followerTickIntervalSec,
             incomePerFollower = currentState.resourcePerFollower,
-            globalIncomeMultiplier = currentState.globalIncomeMultiplier,
+            moneyMultiplier = currentState.finalMoneyMultiplier,
+            faithMultiplier = currentState.finalFaithMultiplier,
             targetsPerAction = currentState.multiTargetCount
         )
 

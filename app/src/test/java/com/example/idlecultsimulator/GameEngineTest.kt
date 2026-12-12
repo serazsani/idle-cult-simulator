@@ -2,6 +2,7 @@ package com.example.idlecultsimulator
 
 import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameState
+import com.example.idlecultsimulator.game.OfflineProgressCalculator
 import com.example.idlecultsimulator.game.PrestigeSystem
 import com.example.idlecultsimulator.game.Resident
 import org.junit.Assert.assertEquals
@@ -351,7 +352,7 @@ class GameEngineTest {
 
         assertTrue(engine.buyUpgrade("e_unlock_compound"))
         assertEquals(true, engine.gameState.value.isCompoundUnlocked)
-        assertEquals(0L, engine.gameState.value.eldritchPoints)
+        assertEquals(9L, engine.gameState.value.eldritchPoints)
 
         // Verify compound stays unlocked after prestige
         setGameState(engine, engine.gameState.value.copy(totalRunConvertedResidents = 600L))
@@ -987,6 +988,87 @@ class GameEngineTest {
         engine.tick(0.5)
         assertEquals(10L, engine.gameState.value.laneResidentsCount[0])
         assertEquals(5, engine.gameState.value.activeResidents.count { it.laneIndex == 0 && !it.isConverted })
+    }
+
+    @Test
+    fun testEldritchPointsIncomeBonusMultiplier() {
+        val stateWith0 = GameState(totalEldritchPointsObtained = 0L)
+        assertEquals(1.0, stateWith0.eldritchIncomeBonusMultiplier, 0.001)
+        assertEquals(1.0, stateWith0.finalMoneyMultiplier, 0.001)
+        assertEquals(1.0, stateWith0.finalFaithMultiplier, 0.001)
+
+        // 5 points gained -> +5% multiplier (1.05x)
+        val stateWith5 = GameState(totalEldritchPointsObtained = 5L)
+        assertEquals(1.05, stateWith5.eldritchIncomeBonusMultiplier, 0.001)
+        assertEquals(1.05, stateWith5.finalMoneyMultiplier, 0.001)
+        assertEquals(1.05, stateWith5.finalFaithMultiplier, 0.001)
+
+        // With 200% base money yield multiplier (moneyYieldMultiplier = 2.0), 5 points -> 210% (2.10x)
+        val stateWith5AndUpgrade = GameState(
+            totalEldritchPointsObtained = 5L,
+            moneyYieldMultiplier = 2.0
+        )
+        assertEquals(2.10, stateWith5AndUpgrade.finalMoneyMultiplier, 0.001)
+    }
+
+    @Test
+    fun testEldritchPointsIncomeBonusOnlineAndOffline() {
+        val engineBase = GameEngine()
+        val baseState = engineBase.gameState.value.copy(
+            convertedFollowersCount = 100L,
+            totalEldritchPointsObtained = 0L,
+            followerIncomeProgressSec = 0.0,
+            followerTickIntervalSec = 1.0
+        )
+        setGameState(engineBase, baseState)
+        engineBase.tick(1.0)
+        val moneyGainedBase = engineBase.gameState.value.money
+        val faithGainedBase = engineBase.gameState.value.faith
+
+        // Engine with 10 total eldritch points (+10% bonus on final yield)
+        val engineBonus = GameEngine()
+        val bonusState = baseState.copy(totalEldritchPointsObtained = 10L, money = 0.0, faith = 0.0)
+        setGameState(engineBonus, bonusState)
+        engineBonus.tick(1.0)
+        val moneyGainedBonus = engineBonus.gameState.value.money
+        val faithGainedBonus = engineBonus.gameState.value.faith
+
+        // Total yield should be ~1.10x higher
+        assertEquals((moneyGainedBase + faithGainedBase) * 1.10, moneyGainedBonus + faithGainedBonus, 0.001)
+
+        // Test Offline progress as well
+        val offlineResultBase = OfflineProgressCalculator.calculateOfflineProgress(
+            offlineDurationSec = 3600.0,
+            maxOfflineHours = 4.0,
+            initialFollowers = 100L,
+            totalSettlementResidents = 1000L,
+            activePreachers = 0,
+            preacherIntervalSec = 5.0,
+            worshipPerTap = 1.0,
+            maxWorship = 5.0,
+            followerIntervalSec = 5.0,
+            incomePerFollower = 1.0,
+            moneyMultiplier = baseState.finalMoneyMultiplier,
+            faithMultiplier = baseState.finalFaithMultiplier
+        )
+
+        val offlineResultBonus = OfflineProgressCalculator.calculateOfflineProgress(
+            offlineDurationSec = 3600.0,
+            maxOfflineHours = 4.0,
+            initialFollowers = 100L,
+            totalSettlementResidents = 1000L,
+            activePreachers = 0,
+            preacherIntervalSec = 5.0,
+            worshipPerTap = 1.0,
+            maxWorship = 5.0,
+            followerIntervalSec = 5.0,
+            incomePerFollower = 1.0,
+            moneyMultiplier = bonusState.finalMoneyMultiplier,
+            faithMultiplier = bonusState.finalFaithMultiplier
+        )
+
+        assertEquals((offlineResultBase.addedMoney + offlineResultBase.addedFaith) * 1.10,
+            offlineResultBonus.addedMoney + offlineResultBonus.addedFaith, 0.001)
     }
 }
 

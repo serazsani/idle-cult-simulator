@@ -46,10 +46,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     val updateNotes: List<String> = listOf(
-        "Added update notes feature!",
-        "Rebalanced resident worship and numbers!",
-        "Google Account login!",
-        "Fixed resident wandering"
+        "Upgrade costs and caps rebalanced",
+        "Apply income bonuses for eldritch points"
     )
 
     private var hasPendingDailyReward = false
