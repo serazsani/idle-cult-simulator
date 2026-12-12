@@ -44,6 +44,7 @@ data class GameState(
 
     val followerIncomeProgressSec: Double = 0.0,
     val preacherIncomeProgressSec: Double = 0.0,
+    val laneReplenishmentProgressSec: Double = 0.0,
 
     val lastConvertedLane: Int = -1,
     val lastConvertedLanes: List<Int> = emptyList(),
@@ -57,6 +58,7 @@ data class GameState(
     val totalEldritchPointsObtained: Long = 0L,
     val totalDailyChestsClaimed: Long = 0L,
     val lastDailyRewardClaimedTimestamp: Long = 0L,
+    val laneResidentsCount: List<Long> = listOf(0L, 0L, 0L, 0L, 0L, 0L),
     val activeResidents: List<Resident> = emptyList()
 ) {
     val financingCount: Int

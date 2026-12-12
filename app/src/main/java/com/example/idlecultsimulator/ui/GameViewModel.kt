@@ -1,12 +1,16 @@
 package com.example.idlecultsimulator.ui
 
+import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.idlecultsimulator.auth.PlayGamesAccountState
+import com.example.idlecultsimulator.auth.PlayGamesAuthManager
 import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameSaveManager
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
+import com.example.idlecultsimulator.ui.NumberFormatMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,9 +33,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showDailyReward = MutableStateFlow(false)
     val showDailyReward: StateFlow<Boolean> = _showDailyReward.asStateFlow()
 
+    private val _showUpdateNotes = MutableStateFlow(false)
+    val showUpdateNotes: StateFlow<Boolean> = _showUpdateNotes.asStateFlow()
+
+    private val _playGamesAccountState = MutableStateFlow(PlayGamesAccountState())
+    val playGamesAccountState: StateFlow<PlayGamesAccountState> = _playGamesAccountState.asStateFlow()
+
+    private val _showPlayGamesStartupPrompt = MutableStateFlow(false)
+    val showPlayGamesStartupPrompt: StateFlow<Boolean> = _showPlayGamesStartupPrompt.asStateFlow()
+
+    var versionName: String = "1.0"
+        private set
+
+    val updateNotes: List<String> = listOf(
+        "Added update notes feature!",
+        "Rebalanced resident worship and numbers!",
+        "Google Account login!",
+        "Fixed resident wandering"
+    )
+
     private var hasPendingDailyReward = false
 
     init {
+        // Load Play Games Account State
+        val savedPgInfo = saveManager.loadPlayGamesAccountInfo()
+        _playGamesAccountState.value = PlayGamesAccountState(
+            isConnected = savedPgInfo.isConnected,
+            playerId = savedPgInfo.playerId,
+            displayName = savedPgInfo.displayName,
+            iconImageUri = savedPgInfo.iconUri
+        )
+
+        if (!savedPgInfo.isConnected) {
+            _showPlayGamesStartupPrompt.value = true
+        }
+
         // 1. Load saved game state if present
         val savedData = saveManager.loadGame()
         if (savedData != null) {
@@ -93,6 +129,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // First time opening the game after installing: greet instantly with daily login reward!
             _showDailyReward.value = true
         }
+
+        // 2. Check for App Updates
+        val (currentVersionCode, versionStr) = getPackageVersionInfo()
+        versionName = versionStr
+        val lastSeenVersionCode = saveManager.getLastSeenVersionCode()
+
+        if (lastSeenVersionCode in 1..<currentVersionCode) {
+            // Existing player updated from an older tracked version!
+            _showUpdateNotes.value = true
+        } else if (lastSeenVersionCode == 0 && savedData != null) {
+            // Existing player upgrading to the version that introduces version tracking!
+            _showUpdateNotes.value = true
+        }
+
+        saveManager.saveLastSeenVersionCode(currentVersionCode)
 
         // 3. Game tick loop running on ViewModel scope with periodic auto-save
         viewModelScope.launch {
@@ -267,6 +318,81 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun openChest() {
         if (engine.openChest()) {
             saveGame()
+        }
+    }
+
+    fun dismissUpdateNotes() {
+        _showUpdateNotes.value = false
+    }
+
+    fun checkPlayGamesAuthOnStartup(activity: Activity) {
+        PlayGamesAuthManager.checkAuthentication(activity) { isConnected, playerId, displayName, iconUri, errorMsg ->
+            _playGamesAccountState.value = _playGamesAccountState.value.copy(
+                isConnected = isConnected,
+                playerId = playerId ?: _playGamesAccountState.value.playerId,
+                displayName = displayName ?: _playGamesAccountState.value.displayName,
+                iconImageUri = iconUri ?: _playGamesAccountState.value.iconImageUri,
+                isLoading = false,
+                errorMessage = if (!isConnected) errorMsg else null
+            )
+            if (isConnected) {
+                _showPlayGamesStartupPrompt.value = false
+                saveManager.savePlayGamesAccountState(
+                    true,
+                    _playGamesAccountState.value.playerId,
+                    _playGamesAccountState.value.displayName,
+                    _playGamesAccountState.value.iconImageUri
+                )
+            }
+        }
+    }
+
+    fun signInPlayGames(activity: Activity) {
+        _showPlayGamesStartupPrompt.value = false
+        _playGamesAccountState.value = _playGamesAccountState.value.copy(isLoading = true, errorMessage = null)
+        PlayGamesAuthManager.signIn(activity) { isConnected, playerId, displayName, iconUri, errorMsg ->
+            _playGamesAccountState.value = PlayGamesAccountState(
+                isConnected = isConnected,
+                playerId = playerId,
+                displayName = displayName,
+                iconImageUri = iconUri,
+                isLoading = false,
+                errorMessage = if (!isConnected) (errorMsg ?: "Could not connect to Google Play Games") else null
+            )
+            saveManager.savePlayGamesAccountState(isConnected, playerId, displayName, iconUri)
+        }
+    }
+
+    fun disconnectPlayGames() {
+        _playGamesAccountState.value = PlayGamesAccountState(isConnected = false)
+        saveManager.savePlayGamesAccountState(false, null, null, null)
+    }
+
+    fun dismissPlayGamesStartupPrompt() {
+        _showPlayGamesStartupPrompt.value = false
+    }
+
+    private fun getPackageVersionInfo(): Pair<Int, String> {
+        return try {
+            val context = getApplication<Application>()
+            val pm = context.packageManager
+            val pkgName = context.packageName
+            val pInfo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(pkgName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(pkgName, 0)
+            }
+            val versionCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+            val versionName = pInfo.versionName ?: "1.0"
+            Pair(versionCode, versionName)
+        } catch (e: Exception) {
+            Pair(1, "1.0")
         }
     }
 }

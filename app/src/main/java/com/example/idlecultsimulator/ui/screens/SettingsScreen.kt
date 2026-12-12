@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.idlecultsimulator.auth.PlayGamesAccountState
 import com.example.idlecultsimulator.ui.NumberFormatMode
 import com.example.idlecultsimulator.ui.components.MenuBackgroundTile
 import com.example.idlecultsimulator.ui.theme.BlueGear
@@ -36,9 +37,12 @@ import com.example.idlecultsimulator.ui.theme.FaithPurple
 fun SettingsScreen(
     currentFormatMode: NumberFormatMode,
     onFormatModeSelected: (NumberFormatMode) -> Unit,
+    modifier: Modifier = Modifier,
+    playGamesAccountState: PlayGamesAccountState = PlayGamesAccountState(),
+    onConnectPlayGames: () -> Unit = {},
+    onDisconnectPlayGames: () -> Unit = {},
     onSimulateOffline: (Double) -> Unit = {},
-    onClearSave: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onClearSave: () -> Unit = {}
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         MenuBackgroundTile()
@@ -102,6 +106,85 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Google Play Games Account Box
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "GOOGLE PLAY GAMES",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (playGamesAccountState.isConnected) {
+                    Text(
+                        text = "Connected as: ${playGamesAccountState.displayName ?: "Cult Leader"}",
+                        color = Color.Green,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+
+                    if (!playGamesAccountState.playerId.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Player ID: ${playGamesAccountState.playerId}",
+                            color = Color.LightGray,
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = onDisconnectPlayGames,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = "Disconnect / Switch Account", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text(
+                        text = "Status: Not Connected",
+                        color = Color.LightGray,
+                        fontSize = 14.sp
+                    )
+
+                    if (!playGamesAccountState.errorMessage.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = playGamesAccountState.errorMessage,
+                            color = Color.Yellow.copy(alpha = 0.8f),
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = onConnectPlayGames,
+                        colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (playGamesAccountState.isLoading) "Connecting..." else "Connect Google Play Account",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             // Testing & Debug Section
             Column(
                 modifier = Modifier
@@ -111,7 +194,7 @@ fun SettingsScreen(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "OFFLINE PROGRESS TESTING",
+                    text = "GAME DATA",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
@@ -120,48 +203,10 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Test how offline gains are calculated and displayed:",
+                    text = "Resetting the save data removes ALL progress!",
                     color = Color.LightGray,
                     fontSize = 12.sp
                 )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Simulate 1 Hour
-                Button(
-                    onClick = { onSimulateOffline(3600.0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = "Simulate 1 Hour Offline", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Simulate 8 Hours
-                Button(
-                    onClick = { onSimulateOffline(28800.0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = "Simulate 8 Hours Offline", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Simulate 24 Hours
-                Button(
-                    onClick = { onSimulateOffline(86400.0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = "Simulate 24 Hours Offline", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
 
                 // Reset Save Data
                 Button(

@@ -2,6 +2,7 @@ package com.example.idlecultsimulator.game
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 class GameSaveManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("idle_cult_save", Context.MODE_PRIVATE)
@@ -30,6 +31,37 @@ class GameSaveManager(context: Context) {
         private const val KEY_TOTAL_ELDRITCH_OBTAINED = "total_eldritch_obtained"
         private const val KEY_TOTAL_DAILY_CHESTS_CLAIMED = "total_daily_chests_claimed"
         private const val KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP = "last_daily_reward_claimed_timestamp"
+        private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
+        private const val KEY_PLAY_GAMES_CONNECTED = "play_games_connected"
+        private const val KEY_PLAY_GAMES_PLAYER_ID = "play_games_player_id"
+        private const val KEY_PLAY_GAMES_DISPLAY_NAME = "play_games_display_name"
+        private const val KEY_PLAY_GAMES_ICON_URI = "play_games_icon_uri"
+    }
+
+    fun getLastSeenVersionCode(): Int {
+        return prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0)
+    }
+
+    fun saveLastSeenVersionCode(versionCode: Int) {
+        prefs.edit { putInt(KEY_LAST_SEEN_VERSION_CODE, versionCode) }
+    }
+
+    fun savePlayGamesAccountState(isConnected: Boolean, playerId: String?, displayName: String?, iconUri: String?) {
+        prefs.edit {
+            putBoolean(KEY_PLAY_GAMES_CONNECTED, isConnected)
+            putString(KEY_PLAY_GAMES_PLAYER_ID, playerId)
+            putString(KEY_PLAY_GAMES_DISPLAY_NAME, displayName)
+            putString(KEY_PLAY_GAMES_ICON_URI, iconUri)
+        }
+    }
+
+    fun loadPlayGamesAccountInfo(): PlayGamesAccountInfo {
+        return PlayGamesAccountInfo(
+            isConnected = prefs.getBoolean(KEY_PLAY_GAMES_CONNECTED, false),
+            playerId = prefs.getString(KEY_PLAY_GAMES_PLAYER_ID, null),
+            displayName = prefs.getString(KEY_PLAY_GAMES_DISPLAY_NAME, null),
+            iconUri = prefs.getString(KEY_PLAY_GAMES_ICON_URI, null)
+        )
     }
 
     fun hasSaveData(): Boolean {
@@ -37,42 +69,42 @@ class GameSaveManager(context: Context) {
     }
 
     fun saveGame(state: GameState, numberFormatModeName: String) {
-        val editor = prefs.edit()
-        editor.putBoolean(KEY_HAS_SAVE, true)
-        editor.putInt(KEY_SETTLEMENT_LEVEL, state.settlementLevel)
-        editor.putString(KEY_MONEY, state.money.toString())
-        editor.putString(KEY_FAITH, state.faith.toString())
-        editor.putLong(KEY_ELDRITCH_POINTS, state.eldritchPoints)
-        editor.putLong(KEY_TOTAL_RESIDENTS, state.totalResidentsInSettlement)
-        editor.putLong(KEY_UNCONVERTED_RESIDENTS, state.unconvertedResidentsCount)
-        editor.putLong(KEY_CONVERTED_FOLLOWERS, state.convertedFollowersCount)
-        editor.putLong(KEY_BONUS_FOLLOWERS, state.bonusFollowersCount)
-        editor.putLong(KEY_TOTAL_RUN_CONVERTED, state.totalRunConvertedResidents)
-        editor.putLong(KEY_TOTAL_ALL_TIME_CONVERTED, state.totalAllTimeConvertedResidents)
-        editor.putInt(KEY_UNLOCKED_PREACHERS, state.unlockedPreachersCount)
-        editor.putString(KEY_NUMBER_FORMAT_MODE, numberFormatModeName)
-        editor.putLong(KEY_LAST_SAVED_TIMESTAMP, System.currentTimeMillis())
+        prefs.edit {
+            putBoolean(KEY_HAS_SAVE, true)
+            putInt(KEY_SETTLEMENT_LEVEL, state.settlementLevel)
+            putString(KEY_MONEY, state.money.toString())
+            putString(KEY_FAITH, state.faith.toString())
+            putLong(KEY_ELDRITCH_POINTS, state.eldritchPoints)
+            putLong(KEY_TOTAL_RESIDENTS, state.totalResidentsInSettlement)
+            putLong(KEY_UNCONVERTED_RESIDENTS, state.unconvertedResidentsCount)
+            putLong(KEY_CONVERTED_FOLLOWERS, state.convertedFollowersCount)
+            putLong(KEY_BONUS_FOLLOWERS, state.bonusFollowersCount)
+            putLong(KEY_TOTAL_RUN_CONVERTED, state.totalRunConvertedResidents)
+            putLong(KEY_TOTAL_ALL_TIME_CONVERTED, state.totalAllTimeConvertedResidents)
+            putInt(KEY_UNLOCKED_PREACHERS, state.unlockedPreachersCount)
+            putString(KEY_NUMBER_FORMAT_MODE, numberFormatModeName)
+            putLong(KEY_LAST_SAVED_TIMESTAMP, System.currentTimeMillis())
 
-        editor.putLong(KEY_TOTAL_SACRIFICES, state.totalSacrificesCount)
-        editor.putLong(KEY_TOTAL_SUMMONS, state.totalSummonsCount)
-        editor.putLong(KEY_TOTAL_ELDRITCH_OBTAINED, state.totalEldritchPointsObtained)
-        editor.putLong(KEY_TOTAL_DAILY_CHESTS_CLAIMED, state.totalDailyChestsClaimed)
-        editor.putLong(KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP, state.lastDailyRewardClaimedTimestamp)
+            putLong(KEY_TOTAL_SACRIFICES, state.totalSacrificesCount)
+            putLong(KEY_TOTAL_SUMMONS, state.totalSummonsCount)
+            putLong(KEY_TOTAL_ELDRITCH_OBTAINED, state.totalEldritchPointsObtained)
+            putLong(KEY_TOTAL_DAILY_CHESTS_CLAIMED, state.totalDailyChestsClaimed)
+            putLong(KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP, state.lastDailyRewardClaimedTimestamp)
 
-        state.upgrades.forEach { upgrade ->
-            editor.putInt("$KEY_UPGRADE_PREFIX${upgrade.id}", upgrade.currentLevel)
+            state.upgrades.forEach { upgrade ->
+                putInt("$KEY_UPGRADE_PREFIX${upgrade.id}", upgrade.currentLevel)
+            }
+
+            state.compoundItems.forEach { item ->
+                putInt("$KEY_ITEM_PREFIX${item.id}", item.count)
+            }
+
+            state.quests.forEach { quest ->
+                putInt("$KEY_QUEST_LEVEL_PREFIX${quest.id}", quest.currentLevel)
+                putString("$KEY_QUEST_PROGRESS_PREFIX${quest.id}", quest.currentProgress.toString())
+            }
+
         }
-
-        state.compoundItems.forEach { item ->
-            editor.putInt("$KEY_ITEM_PREFIX${item.id}", item.count)
-        }
-
-        state.quests.forEach { quest ->
-            editor.putInt("$KEY_QUEST_LEVEL_PREFIX${quest.id}", quest.currentLevel)
-            editor.putString("$KEY_QUEST_PROGRESS_PREFIX${quest.id}", quest.currentProgress.toString())
-        }
-
-        editor.apply()
     }
 
     fun loadNumberFormatMode(): String {
@@ -148,8 +180,15 @@ class GameSaveManager(context: Context) {
     }
 
     fun clearSave() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
     }
+
+    data class PlayGamesAccountInfo(
+        val isConnected: Boolean,
+        val playerId: String?,
+        val displayName: String?,
+        val iconUri: String?
+    )
 
     data class LoadedData(
         val settlementLevel: Int,

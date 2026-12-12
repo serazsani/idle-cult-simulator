@@ -23,7 +23,7 @@ data class Quest(
             "q_sacrifice" -> 5.0 * 5.0.pow((level - 1).toDouble())
             "q_summon" -> if (level <= 1) 1.0 else (5 * (level - 1)).toDouble()
             "q_preachers" -> if (level <= 1) 1.0 else (3 * (level - 1)).toDouble()
-            "q_conversion_rate" -> if (level <= 1) 25.0 else (50 * level - 1).toDouble()
+            "q_conversion_rate" -> if (level <= 1) 25.0 else (50 * (level - 1)).toDouble()
             "q_eldritch_points" -> 10.0 * 5.0.pow((level - 1).toDouble())
             "q_daily_chests" -> (5 * level).toDouble()
             else -> 100.0

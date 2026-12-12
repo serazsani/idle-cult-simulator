@@ -1,5 +1,7 @@
 package com.example.idlecultsimulator.ui.screens
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +60,26 @@ fun SettlementScreen(
     onSacrifice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val preacherIconBitmap = remember(context) {
+        try {
+            context.assets.open("preacher_icon.png").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+    val followerIconBitmap = remember(context) {
+        try {
+            context.assets.open("follower_icon.png").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     Box(
         modifier = modifier.fillMaxSize()
     ) {
@@ -84,23 +108,50 @@ fun SettlementScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
-                Text(
-                    text = "Preachers: ${gameState.activePreachersCount}/${gameState.unlockedPreachersCount}",
-                    color = FaithPurple,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                val followersText = if (gameState.bonusFollowersCount > 0L) {
-                    "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} (+${NumberFormatter.format(gameState.bonusFollowersCount.toDouble(), numberFormatMode)}) / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
-                } else {
-                    "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
+
+                // Preachers (Preacher Icon + X or X+Y)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (preacherIconBitmap != null) {
+                        Image(
+                            bitmap = preacherIconBitmap,
+                            contentDescription = "Preachers",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                    }
+                    val x = gameState.activePreachersCount
+                    val y = gameState.superPreachersCount
+                    val preacherText = if (y > 0) "$x+$y" else "$x"
+                    Text(
+                        text = preacherText,
+                        color = FaithPurple,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
                 }
-                Text(
-                    text = "Followers: $followersText",
-                    color = MoneyYellow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
+
+                // Followers (Follower Icon + count)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (followerIconBitmap != null) {
+                        Image(
+                            bitmap = followerIconBitmap,
+                            contentDescription = "Followers",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                    }
+                    val followersText = if (gameState.bonusFollowersCount > 0L) {
+                        "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} (+${NumberFormatter.format(gameState.bonusFollowersCount.toDouble(), numberFormatMode)}) / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
+                    } else {
+                        "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
+                    }
+                    Text(
+                        text = followersText,
+                        color = MoneyYellow,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
             }
 
             // Town Canvas Viewport
@@ -397,7 +448,7 @@ private fun QuestItemCard(
     numberFormatMode: NumberFormatMode
 ) {
     val descriptionText = when (quest.id) {
-        "q_settlement_level" -> "Reach Settlement Level ${quest.targetForCurrentLevel.toInt()} for the first time"
+        "q_settlement_level" -> "Reach Settlement Level ${quest.targetForCurrentLevel.toInt()} for the first time (+${quest.currentLevel} Care Package${if (quest.currentLevel > 1) "s" else ""})"
         "q_sacrifice" -> "Sacrifice ${quest.targetForCurrentLevel.toInt()} settlements"
         "q_summon" -> "Summon the Great One ${quest.targetForCurrentLevel.toInt()} time(s)"
         "q_preachers" -> "Own ${quest.targetForCurrentLevel.toInt()} preachers at once for the first time"

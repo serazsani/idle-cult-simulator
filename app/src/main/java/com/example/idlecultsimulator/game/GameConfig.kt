@@ -1,6 +1,7 @@
 package com.example.idlecultsimulator.game
 
 import kotlin.math.pow
+import kotlin.math.roundToLong
 
 /**
  * Game constants and mathematical scaling formulas for town sizes, worship thresholds,
@@ -20,14 +21,15 @@ object GameConfig {
 
     const val INITIAL_PREACHER_INTERVAL_SEC: Double = 5.0
     const val MIN_PREACHER_INTERVAL_SEC: Double = 0.5
+    const val LANE_REPLENISHMENT_INTERVAL_SEC: Double = 0.5
 
     const val INITIAL_INCOME_PER_FOLLOWER: Double = 1.0
     const val INITIAL_OFFLINE_TIME_CAP_HOURS: Double = 4.0
     const val MAX_OFFLINE_TIME_CAP_HOURS: Double = 24.0
 
-    // Scaling Multipliers per Level (Rebalanced for satisfying progression)
-    private const val RESIDENT_COUNT_SCALING_FACTOR: Double = 2.0
-    private const val WORSHIP_SCALING_FACTOR: Double = 1.75
+    // Scaling Multipliers per Level (Tiered scaling for satisfying progression)
+    private const val BASE_RESIDENT_COUNT_SCALING_FACTOR: Double = 2.0
+    private const val BASE_WORSHIP_SCALING_FACTOR: Double = 1.75
     private const val SACRIFICE_REWARD_SCALING_FACTOR: Double = 1.35
 
     // Sacrifice Base Yields per Follower
@@ -35,28 +37,49 @@ object GameConfig {
     private const val BASE_SACRIFICE_FAITH_PER_FOLLOWER: Double = 1.0
 
     /**
-     * Calculates total resident count for a given settlement level.
-     * Level 1 = 50, Level 2 = 100, Level 3 = 200, Level 4 = 400...
+     * Returns the resident scaling factor step for moving into a given level.
+     * Level 1-5 = 2.0, Level 6-10 = 2.1, Level 11-15 = 2.2, Level 16-20 = 2.3, etc.
      */
-    fun calculateMaxResidents(settlementLevel: Int): Long {
-        if (settlementLevel <= 1) return INITIAL_RESIDENT_COUNT
-        val exponent = settlementLevel - 1
-        val scaled = INITIAL_RESIDENT_COUNT * RESIDENT_COUNT_SCALING_FACTOR.pow(exponent)
-        return scaled.toLong()
+    private fun getResidentScalingFactorForLevel(level: Int): Double {
+        val tier = ((level - 1) / 5).coerceAtLeast(0)
+        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.10)
     }
 
     /**
-     * Calculates required max worship to convert a resident for a given settlement level.
-     * Level 1 = 5, Level 2 = 8.75, Level 3 = 15.3, Level 4 = 26.8, Level 5 = 46.9...
+     * Returns the worship scaling factor step for moving into a given level.
+     * Level 1-5 = 1.75, Level 6-10 = 1.80, Level 11-15 = 1.85, Level 16-20 = 1.90, etc.
+     */
+    private fun getWorshipScalingFactorForLevel(level: Int): Double {
+        val tier = ((level - 1) / 5).coerceAtLeast(0)
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.05)
+    }
+
+    /**
+     * Calculates total resident count for a given settlement level with tiered scaling.
+     * Level 1 = 50, Level 2 = 100, Level 3 = 200, Level 4 = 400, Level 5 = 800, Level 6 = 1680...
+     */
+    fun calculateMaxResidents(settlementLevel: Int): Long {
+        if (settlementLevel <= 1) return INITIAL_RESIDENT_COUNT
+        var current = INITIAL_RESIDENT_COUNT.toDouble()
+        for (lvl in 2..settlementLevel) {
+            current *= getResidentScalingFactorForLevel(lvl)
+        }
+        return current.roundToLong()
+    }
+
+    /**
+     * Calculates required max worship to convert a resident for a given settlement level with tiered scaling.
+     * Level 1 = 5, Level 2 = 8.75, Level 3 = 15.3, Level 4 = 26.8, Level 5 = 46.9, Level 6 = 84.4...
      */
     fun calculateMaxWorship(
         settlementLevel: Int,
         worshipReductionPct: Double = 0.0
     ): Double {
-        val baseForLevel = if (settlementLevel <= 1) {
-            INITIAL_MAX_WORSHIP
-        } else {
-            INITIAL_MAX_WORSHIP * WORSHIP_SCALING_FACTOR.pow((settlementLevel - 1).toDouble())
+        var baseForLevel = INITIAL_MAX_WORSHIP
+        if (settlementLevel > 1) {
+            for (lvl in 2..settlementLevel) {
+                baseForLevel *= getWorshipScalingFactorForLevel(lvl)
+            }
         }
         val finalVal = baseForLevel * (1.0 - worshipReductionPct.coerceAtMost(0.90))
         return finalVal.coerceAtLeast(1.0)
@@ -85,14 +108,14 @@ object GameConfig {
             // 1. Worldly Upgrades ($)
             Upgrade(
                 id = "w_tap_power",
-                name = "Our Lord and Savior Cthulhu?",
+                name = "Our Lord and Savior Cthulhu",
                 description = "+1.0 Worship added per tap",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.TAP_WORSHIP_POWER,
                 baseCost = 10.0,
                 costMultiplier = 1.30,
                 effectValuePerLevel = 1.0,
-                maxLevel = 500
+                maxLevel = 1000
             ),
             Upgrade(
                 id = "w_lane_cap",
@@ -100,8 +123,8 @@ object GameConfig {
                 description = "+1 Lane queue capacity per lane",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.LANE_CAPACITY,
-                baseCost = 100.0,
-                costMultiplier = 1.60,
+                baseCost = 25.0,
+                costMultiplier = 2.80,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1000
             ),
@@ -114,7 +137,7 @@ object GameConfig {
                 baseCost = 50.0,
                 costMultiplier = 1.50,
                 effectValuePerLevel = 0.50,
-                maxLevel = 200
+                maxLevel = 500
             ),
 
             // 2. Supernatural Upgrades (✧)
@@ -124,10 +147,10 @@ object GameConfig {
                 description = "+1 Target affected per tap/preacher action",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.MULTI_TARGET_PER_TAP,
-                baseCost = 15.0,
-                costMultiplier = 2.50,
+                baseCost = 25.0,
+                costMultiplier = 2.80,
                 effectValuePerLevel = 1.0,
-                maxLevel = 50
+                maxLevel = 1000
             ),
             Upgrade(
                 id = "s_worship_req",
@@ -135,8 +158,8 @@ object GameConfig {
                 description = "-2% Max Worship required per resident",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.WORSHIP_REQUIREMENT_REDUCTION,
-                baseCost = 25.0,
-                costMultiplier = 1.80,
+                baseCost = 20.0,
+                costMultiplier = 2.20,
                 effectValuePerLevel = 0.02,
                 maxLevel = 45
             ),
@@ -149,7 +172,7 @@ object GameConfig {
                 baseCost = 30.0,
                 costMultiplier = 1.50,
                 effectValuePerLevel = 0.50,
-                maxLevel = 200
+                maxLevel = 500
             ),
             Upgrade(
                 id = "s_follower_speed",
@@ -157,8 +180,8 @@ object GameConfig {
                 description = "-0.20s Follower income interval",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
-                baseCost = 40.0,
-                costMultiplier = 1.60,
+                baseCost = 50.0,
+                costMultiplier = 2.60,
                 effectValuePerLevel = 0.20,
                 maxLevel = 10
             ),
@@ -169,7 +192,7 @@ object GameConfig {
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
                 baseCost = 50.0,
-                costMultiplier = 1.60,
+                costMultiplier = 2.60,
                 effectValuePerLevel = 0.20,
                 maxLevel = 10
             ),
@@ -179,10 +202,10 @@ object GameConfig {
                 description = "+20% Sacrifice reward yield",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
-                baseCost = 100.0,
+                baseCost = 50.0,
                 costMultiplier = 1.80,
                 effectValuePerLevel = 0.20,
-                maxLevel = 50
+                maxLevel = 500
             ),
 
             // 3. Eldritch Gifts (✦)
@@ -192,8 +215,8 @@ object GameConfig {
                 description = "Unlocks +1 Super Preacher",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.SUPER_PREACHER_COUNT,
-                baseCost = 1.0,
-                costMultiplier = 3.0,
+                baseCost = 2.0,
+                costMultiplier = 3.5,
                 effectValuePerLevel = 1.0,
                 maxLevel = 5
             ),
@@ -204,7 +227,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.SUPER_PREACHER_LANES,
                 baseCost = 4.0,
-                costMultiplier = 2.5,
+                costMultiplier = 3.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 4
             ),
@@ -226,7 +249,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
                 baseCost = 2.0,
-                costMultiplier = 2.2,
+                costMultiplier = 2.5,
                 effectValuePerLevel = 0.25,
                 maxLevel = 10
             ),
@@ -237,7 +260,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
                 baseCost = 2.0,
-                costMultiplier = 2.2,
+                costMultiplier = 2.5,
                 effectValuePerLevel = 0.25,
                 maxLevel = 10
             ),
@@ -248,7 +271,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.OFFLINE_TIME_CAP_HOURS,
                 baseCost = 1.0,
-                costMultiplier = 2.0,
+                costMultiplier = 3.0,
                 effectValuePerLevel = 2.0,
                 maxLevel = 10
             ),
@@ -266,33 +289,33 @@ object GameConfig {
             Upgrade(
                 id = "e_worship_power_mult",
                 name = "Dysangelism",
-                description = "Doubles (2x, 4x, 8x...) final worship conversion power",
+                description = "Doubles final worship conversion power",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER,
                 baseCost = 1.0,
-                costMultiplier = 2.0,
+                costMultiplier = 2.5,
                 effectValuePerLevel = 1.0,
                 maxLevel = 20
             ),
             Upgrade(
                 id = "e_multi_target_mult",
                 name = "H.P.L. book signing",
-                description = "Doubles (2x, 4x, 8x...) target capacity per tap/action",
+                description = "Doubles conversion target number",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.MULTI_TARGET_MULTIPLIER,
                 baseCost = 2.0,
-                costMultiplier = 2.5,
+                costMultiplier = 3.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 15
             ),
             Upgrade(
                 id = "e_lane_cap_mult",
                 name = "Non-Euclidean queueing",
-                description = "Doubles (2x, 4x, 8x...) lane queue capacity per lane",
+                description = "Doubles lane queue capacity per lane",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.LANE_CAPACITY_MULTIPLIER,
                 baseCost = 3.0,
-                costMultiplier = 2.5,
+                costMultiplier = 3.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 15
             ),
@@ -302,7 +325,7 @@ object GameConfig {
                 description = "Unlocks the Compound tab",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.UNLOCK_COMPOUND,
-                baseCost = 10.0,
+                baseCost = 1.0,
                 costMultiplier = 1.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1

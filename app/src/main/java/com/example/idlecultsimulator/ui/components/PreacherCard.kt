@@ -49,9 +49,9 @@ fun PreacherCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val followerBitmap = remember(context) {
+    val followerIconBitmap = remember(context) {
         try {
-            context.assets.open("sprites/follower/follower_idle.png").use { stream ->
+            context.assets.open("follower_icon.png").use { stream ->
                 BitmapFactory.decodeStream(stream)?.asImageBitmap()
             }
         } catch (e: Exception) {
@@ -131,9 +131,9 @@ fun PreacherCard(
                         fontSize = 10.sp
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (followerBitmap != null) {
+                        if (followerIconBitmap != null) {
                             Image(
-                                bitmap = followerBitmap,
+                                bitmap = followerIconBitmap,
                                 contentDescription = "Follower",
                                 modifier = Modifier.size(18.dp)
                             )
@@ -141,7 +141,7 @@ fun PreacherCard(
                         }
                         Text(
                             text = NumberFormatter.format(requirementForNext.toDouble(), numberFormatMode),
-                            color = if (canUnlock) FaithPurple else Color.Gray,
+                            color = if (canUnlock) MoneyYellow else Color.Gray,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             maxLines = 1,

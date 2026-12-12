@@ -264,9 +264,10 @@ class GameEngineTest {
 
         setGameState(engine, state.copy(
             activeResidents = customResidents,
+            laneCapacity = 3,
+            multiTargetCount = 3,
             unconvertedResidentsCount = 50L,
             convertedFollowersCount = 0L,
-            multiTargetCount = 3,
             worshipPerTap = 10.0
         ))
 
@@ -277,11 +278,11 @@ class GameEngineTest {
         assertEquals(3L, stateLargeQueue.convertedFollowersCount)
         assertEquals(47L, stateLargeQueue.unconvertedResidentsCount)
 
-        // Visually: only 1 sprite replaced (r1 removed), r2 and r3 kept in activeResidents
-        val lane0ResidentsLarge = stateLargeQueue.activeResidents.filter { it.laneIndex == 0 }
-        assertTrue(lane0ResidentsLarge.any { it.id == "r2" })
-        assertTrue(lane0ResidentsLarge.any { it.id == "r3" })
-        assertTrue(lane0ResidentsLarge.none { it.id == "r1" })
+        // Visually: pool synced to active unconverted resident sprites after replenishment tick
+        engine.tick(0.5)
+        val stateAfterReplenish = engine.gameState.value
+        val lane0ResidentsLarge = stateAfterReplenish.activeResidents.filter { it.laneIndex == 0 && !it.isConverted }
+        assertTrue(lane0ResidentsLarge.isNotEmpty())
 
         // 2. Nearly empty queue (unconverted = 3 < 5)
         val r4 = Resident("r4", laneIndex = 0, maxWorship = 5.0)
@@ -291,8 +292,9 @@ class GameEngineTest {
 
         setGameState(engine, stateLargeQueue.copy(
             activeResidents = customResidentsEmptying,
-            unconvertedResidentsCount = 3L,
+            laneCapacity = 3,
             multiTargetCount = 3,
+            unconvertedResidentsCount = 3L,
             worshipPerTap = 10.0
         ))
 
@@ -725,6 +727,266 @@ class GameEngineTest {
         // totalDailyChestsClaimed and lastDailyRewardClaimedTimestamp should persist across prestige
         assertEquals(3L, engine.gameState.value.totalDailyChestsClaimed)
         assertEquals(claimedTimestamp, engine.gameState.value.lastDailyRewardClaimedTimestamp)
+    }
+
+    @Test
+    fun testTieredScalingForMaxWorshipAndResidents() {
+        // Level 1: Base 50 residents, 5.0 max worship
+        assertEquals(50L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(1))
+        assertEquals(5.0, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(1), 0.001)
+
+        // Level 5: 800 residents (2.0^4), 46.89 max worship (1.75^4)
+        assertEquals(800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(5))
+        assertEquals(46.8945, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(5), 0.001)
+
+        // Level 6: Tier 1 (scale factors 2.1 for residents, 1.80 for worship)
+        // 800 * 2.1 = 1680 residents
+        // 46.89453125 * 1.80 = 84.41015625 max worship
+        assertEquals(1680L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
+        assertEquals(84.4101, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
+
+        // Level 10: 32672.8 -> 32673 residents, 886.104 max worship
+        assertEquals(32673L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
+        assertEquals(886.104, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
+
+        // Level 11: Tier 2 (scale factors 2.2 for residents, 1.85 for worship)
+        // 32672.808 * 2.2 = 71880.1776 -> 71880 residents
+        // 886.10405625 * 1.85 = 1639.2925 max worship
+        assertEquals(71880L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
+        assertEquals(1639.2925, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
+    }
+
+    @Test
+    fun testSightseeingQuestScalingChestRewards() {
+        val engine = GameEngine()
+
+        // Unlock compound so quests evaluate
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            eldritchPoints = 10L,
+            settlementLevel = 10 // Reaches Level 10 (triggers Sightseeing Level 1 target=4, Level 2 target=7, Level 3 target=10)
+        ))
+        engine.buyUpgrade("e_unlock_compound")
+
+        val toasts = engine.evaluateQuests()
+        assertTrue(toasts.any { it.contains("Sightseeing Level 1 completed") })
+        assertTrue(toasts.any { it.contains("Sightseeing Level 2 completed! (+2 Care Packages)") })
+        assertTrue(toasts.any { it.contains("Sightseeing Level 3 completed! (+3 Care Packages)") })
+
+        val chestItem = engine.gameState.value.compoundItems.find { it.id == "chest" }!!
+        // Sightseeing Lvl 1 (1 chest) + Sightseeing Lvl 2 (2 chests) + Sightseeing Lvl 3 (3 chests) = 6 chests from Sightseeing!
+        assertTrue(chestItem.count >= 6)
+    }
+
+    @Test
+    fun testConversionNumbersTrackingWithLargeLaneCapacityAndTargetCount() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val residents = List(108) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            laneCapacity = 18,
+            multiTargetCount = 15,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 1000L,
+            convertedFollowersCount = 0L,
+            activeResidents = residents
+        ))
+
+        engine.tapLane(0)
+
+        val updatedState = engine.gameState.value
+        assertEquals(15L, updatedState.convertedFollowersCount)
+        assertEquals(985L, updatedState.unconvertedResidentsCount)
+    }
+
+    @Test
+    fun testConversionNumbersTrackingTargetGreaterThanLaneCapacity() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val residents = List(108) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            laneCapacity = 18,
+            multiTargetCount = 25,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 1000L,
+            convertedFollowersCount = 0L,
+            activeResidents = residents
+        ))
+
+        engine.tapLane(0)
+
+        val updatedState = engine.gameState.value
+        assertEquals(18L, updatedState.convertedFollowersCount)
+        assertEquals(982L, updatedState.unconvertedResidentsCount)
+    }
+
+    @Test
+    fun testPreacherConversionWithLargeLaneCapacityAndTargetCount() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val residents = List(108) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            preacherTickIntervalSec = 1.0,
+            laneCapacity = 18,
+            multiTargetCount = 15,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 1000L,
+            convertedFollowersCount = 0L,
+            activeResidents = residents
+        ))
+
+        engine.tick(1.0)
+
+        val updatedState = engine.gameState.value
+        assertEquals(15L, updatedState.convertedFollowersCount)
+        assertEquals(985L, updatedState.unconvertedResidentsCount)
+    }
+
+    @Test
+    fun testConversionNumbersTrackingByUpgradingLaneCapacityAndMultiTarget() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            money = 1e12,
+            faith = 1e12,
+            totalResidentsInSettlement = 1000L,
+            unconvertedResidentsCount = 1000L
+        ))
+
+        // Upgrade lane capacity 17 times (1 + 17 = 18)
+        repeat(17) { engine.buyUpgrade("w_lane_cap") }
+        assertEquals(18, engine.gameState.value.laneCapacity)
+
+        // Upgrade multi target 14 times (1 + 14 = 15)
+        repeat(14) { engine.buyUpgrade("s_multi_target") }
+        assertEquals(15, engine.gameState.value.multiTargetCount)
+
+        // Set high tap worship power
+        val current = engine.gameState.value
+        setGameState(engine, current.copy(worshipPerTap = 500.0, currentMaxWorship = 100.0))
+
+        engine.tapLane(0)
+
+        val updatedState = engine.gameState.value
+        assertEquals(15L, updatedState.convertedFollowersCount)
+        assertEquals(current.unconvertedResidentsCount - 15L, updatedState.unconvertedResidentsCount)
+    }
+
+    @Test
+    fun testCrossLaneReplenishPreventionWhenOtherLanesHoldResidents() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        setGameState(engine, state.copy(
+            laneCapacity = 10,
+            multiTargetCount = 10,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 60L,
+            convertedFollowersCount = 0L,
+            laneResidentsCount = listOf(10L, 10L, 10L, 10L, 10L, 10L)
+        ))
+
+        // Convert lanes 0, 1, 2, 3 completely (40 residents total converted)
+        engine.tapLane(0) // lane 0 -> 0 left in lane 0
+        engine.tapLane(1) // lane 1 -> 0 left in lane 1
+        engine.tapLane(2) // lane 2 -> 0 left in lane 2
+        engine.tapLane(3) // lane 3 -> 0 left in lane 3
+
+        val stateAfter4Lanes = engine.gameState.value
+        assertEquals(40L, stateAfter4Lanes.convertedFollowersCount)
+        assertEquals(20L, stateAfter4Lanes.unconvertedResidentsCount)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 10L, 10L), stateAfter4Lanes.laneResidentsCount)
+
+        // Attempting to tap lane 0 again does NOTHING because lane 0 is empty and residents are in lanes 4 & 5
+        engine.tapLane(0)
+        val stateTapEmptyLane0 = engine.gameState.value
+        assertEquals(40L, stateTapEmptyLane0.convertedFollowersCount)
+        assertEquals(20L, stateTapEmptyLane0.unconvertedResidentsCount)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 10L, 10L), stateTapEmptyLane0.laneResidentsCount)
+
+        // Tapping lane 4 converts 10
+        engine.tapLane(4)
+        val stateAfterLane4 = engine.gameState.value
+        assertEquals(50L, stateAfterLane4.convertedFollowersCount)
+        assertEquals(10L, stateAfterLane4.unconvertedResidentsCount)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 0L, 10L), stateAfterLane4.laneResidentsCount)
+
+        // Tapping lane 5 converts the remaining 10
+        engine.tapLane(5)
+        val stateAfterLane5 = engine.gameState.value
+        assertEquals(60L, stateAfterLane5.convertedFollowersCount)
+        assertEquals(0L, stateAfterLane5.unconvertedResidentsCount)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 0L, 0L), stateAfterLane5.laneResidentsCount)
+    }
+
+    @Test
+    fun testThrottledLaneReplenishmentAndFourthSlotRefill() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val residents = mutableListOf<Resident>()
+        repeat(5) { i ->
+            residents.add(Resident("lane0_$i", laneIndex = 0, maxWorship = 5.0))
+        }
+
+        setGameState(engine, state.copy(
+            laneCapacity = 10,
+            multiTargetCount = 1,
+            worshipPerTap = 5.0,
+            currentMaxWorship = 5.0,
+            unconvertedResidentsCount = 60L,
+            convertedFollowersCount = 0L,
+            laneResidentsCount = listOf(10L, 8L, 8L, 8L, 8L, 8L),
+            activeResidents = residents
+        ))
+
+        // Initial displayed in lane 0 = 5
+        assertEquals(5, engine.gameState.value.activeResidents.count { it.laneIndex == 0 && !it.isConverted })
+
+        // Tap 1: converts resident 0. Displayed drops to 4. Math queue in lane 0 = 9 (>= 4).
+        engine.tapLane(0)
+        assertEquals(9L, engine.gameState.value.laneResidentsCount[0])
+        assertEquals(4, engine.gameState.value.activeResidents.count { it.laneIndex == 0 && !it.isConverted })
+
+        // Tap 2: converts resident 1. Displayed drops to 3, but since math queue >= 4, slot 4 is immediately refilled to 4.
+        engine.tapLane(0)
+        assertEquals(8L, engine.gameState.value.laneResidentsCount[0])
+        assertEquals(4, engine.gameState.value.activeResidents.count { it.laneIndex == 0 && !it.isConverted })
+
+        // Tick engine past 0.5s replenishment interval: lane 0 replenishes to capacity 10, active display refills to 5!
+        engine.tick(0.5)
+        assertEquals(10L, engine.gameState.value.laneResidentsCount[0])
+        assertEquals(5, engine.gameState.value.activeResidents.count { it.laneIndex == 0 && !it.isConverted })
     }
 }
 

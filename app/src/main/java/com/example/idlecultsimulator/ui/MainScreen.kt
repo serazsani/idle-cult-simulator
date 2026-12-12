@@ -4,11 +4,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Home
@@ -37,6 +39,7 @@ import com.example.idlecultsimulator.R
 import com.example.idlecultsimulator.ui.components.CurrencyBar
 import com.example.idlecultsimulator.ui.components.DailyRewardDialog
 import com.example.idlecultsimulator.ui.components.OfflineProgressDialog
+import com.example.idlecultsimulator.ui.components.UpdateNotesDialog
 import com.example.idlecultsimulator.ui.screens.CompoundScreen
 import com.example.idlecultsimulator.ui.screens.EldritchGiftsScreen
 import com.example.idlecultsimulator.ui.screens.SettingsScreen
@@ -49,6 +52,9 @@ import com.example.idlecultsimulator.ui.theme.CompoundBlue
 import com.example.idlecultsimulator.ui.theme.DarkBackground
 import com.example.idlecultsimulator.ui.theme.EldritchGreen
 import com.example.idlecultsimulator.ui.theme.FaithPurple
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
+import com.example.idlecultsimulator.ui.components.GooglePlayGamesDialog
 import com.example.idlecultsimulator.ui.theme.MoneyYellow
 
 @Composable
@@ -59,8 +65,22 @@ fun MainScreen(
     val numberFormatMode by viewModel.numberFormatMode.collectAsState()
     val offlineResult by viewModel.offlineResult.collectAsState()
     val showDailyReward by viewModel.showDailyReward.collectAsState()
+    val showUpdateNotes by viewModel.showUpdateNotes.collectAsState()
+    val playGamesAccountState by viewModel.playGamesAccountState.collectAsState()
+    val showPlayGamesStartupPrompt by viewModel.showPlayGamesStartupPrompt.collectAsState()
+
+    val context = LocalContext.current
+    val activity = context as? Activity
 
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    if (showUpdateNotes) {
+        UpdateNotesDialog(
+            versionName = viewModel.versionName,
+            notes = viewModel.updateNotes,
+            onDismiss = { viewModel.dismissUpdateNotes() }
+        )
+    }
 
     // Offline progress dialog when returning to app or testing offline progress
     offlineResult?.let { result ->
@@ -77,6 +97,17 @@ fun MainScreen(
         )
     }
 
+    if (showPlayGamesStartupPrompt && !showDailyReward && offlineResult == null && !showUpdateNotes) {
+        GooglePlayGamesDialog(
+            onSignIn = {
+                activity?.let { viewModel.signInPlayGames(it) }
+            },
+            onDismiss = {
+                viewModel.dismissPlayGamesStartupPrompt()
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             CurrencyBar(
@@ -84,15 +115,17 @@ fun MainScreen(
                 faith = gameState.faith,
                 eldritchPoints = gameState.eldritchPoints,
                 numberFormatMode = numberFormatMode,
-                modifier = Modifier.padding(6.dp)
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
             )
         },
         bottomBar = {
             NavigationBar(
                 containerColor = DarkBackground,
+                windowInsets = WindowInsets.navigationBars,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
                     .border(1.dp, BrightPurpleBorder)
             ) {
                 // Tab 0: Settlement (House Icon, White)
@@ -239,6 +272,9 @@ fun MainScreen(
                 5 -> SettingsScreen(
                     currentFormatMode = numberFormatMode,
                     onFormatModeSelected = { viewModel.setNumberFormatMode(it) },
+                    playGamesAccountState = playGamesAccountState,
+                    onConnectPlayGames = { activity?.let { viewModel.signInPlayGames(it) } },
+                    onDisconnectPlayGames = { viewModel.disconnectPlayGames() },
                     onSimulateOffline = { durationSec -> viewModel.simulateOfflineProgress(durationSec) },
                     onClearSave = { viewModel.clearSaveData() }
                 )

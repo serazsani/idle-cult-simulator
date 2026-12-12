@@ -15,7 +15,7 @@ enum class SettlementStage(val backdropAssetKey: String, val displayName: String
     companion object {
         /**
          * Determines the stage corresponding to the current settlement level.
-         * Levels 1..3 = Village, 4..6 = Town, 7..9 = City, etc.
+         * Levels 3 Villages, 4 Towns, 5 Cities, 6 Metropolises, 7 Countries, then Continents
          */
         fun fromLevel(level: Int): SettlementStage {
             return when {

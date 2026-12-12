@@ -212,7 +212,7 @@ fun TownCanvasView(
 
                 val currentX = residentVisualPositions[resident.id]
                 val posX = if (currentX == null) {
-                    val startX = frontX + ((qIdx + 1.2f) * spacing)
+                    val startX = frontX + ((qIdx + 2.0f) * spacing)
                     residentVisualPositions[resident.id] = startX
                     startX
                 } else {

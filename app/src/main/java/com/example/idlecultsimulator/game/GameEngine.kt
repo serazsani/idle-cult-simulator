@@ -64,6 +64,7 @@ class GameEngine(
 
         val activeSuperPreachers = currentState.superPreachersCount
         val updatedResidents = currentState.activeResidents.toMutableList()
+        val updatedLaneCounts = getOrInitLaneCounts(currentState).toMutableList()
 
         if ((activePreachers > 0 || activeSuperPreachers > 0) && currentUnconverted > 0L && newPreacherProgress >= preacherInterval) {
             val preacherTicks = (newPreacherProgress / preacherInterval).toInt()
@@ -78,26 +79,46 @@ class GameEngine(
                     var targetLane = -1
                     for (lOffset in 0 until 6) {
                         val candidateLane = (preferredLane + lOffset) % 6
-                        if (updatedResidents.any { it.laneIndex == candidateLane && !it.isConverted }) {
+                        if (updatedLaneCounts[candidateLane] > 0L) {
                             targetLane = candidateLane
                             break
                         }
                     }
 
                     if (targetLane != -1) {
-                        val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-                            .take(currentState.multiTargetCount)
+                        val maxCanConvertInLane = updatedLaneCounts[targetLane]
+                            .coerceAtMost(currentState.multiTargetCount.toLong())
+                            .coerceAtMost(currentUnconverted)
+                            .toInt()
 
-                        for (resident in targetsInLane) {
-                            if (currentUnconverted <= 0L) break
-                            val didConvert = resident.addWorship(currentState.worshipPerTap)
-                            if (didConvert) {
-                                currentUnconverted = (currentUnconverted - 1).coerceAtLeast(0L)
-                                currentConverted++
-                                currentRunConverted++
-                                currentAllTimeConverted++
+                        if (maxCanConvertInLane > 0) {
+                            var convertedInThisAction = 0L
+                            val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
+
+                            if (currentState.worshipPerTap >= currentState.currentMaxWorship) {
+                                convertedInThisAction = maxCanConvertInLane.toLong()
+                                for (resident in targetsInLane.take(maxCanConvertInLane)) {
+                                    resident.isConverted = true
+                                    resident.currentWorship = currentState.currentMaxWorship
+                                }
+                            } else {
+                                for (resident in targetsInLane.take(maxCanConvertInLane)) {
+                                    if (currentUnconverted <= 0L) break
+                                    val didConvert = resident.addWorship(currentState.worshipPerTap)
+                                    if (didConvert) {
+                                        convertedInThisAction++
+                                    }
+                                }
+                            }
+
+                            if (convertedInThisAction > 0L) {
+                                currentUnconverted = (currentUnconverted - convertedInThisAction).coerceAtLeast(0L)
+                                currentConverted += convertedInThisAction
+                                currentRunConverted += convertedInThisAction
+                                currentAllTimeConverted += convertedInThisAction
                                 lastConvertedLane = targetLane
                                 convertedLanesThisTick.add(targetLane)
+                                updatedLaneCounts[targetLane] = (updatedLaneCounts[targetLane] - convertedInThisAction).coerceAtLeast(0L)
                             }
                         }
                     }
@@ -116,21 +137,41 @@ class GameEngine(
                         if (targetedLanesCount >= laneCountToTarget) break
 
                         val targetLane = (preferredStartLane + lOffset) % 6
-                        val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-                            .take(currentState.multiTargetCount)
+                        if (updatedLaneCounts[targetLane] > 0L) {
+                            val maxCanConvertInLane = updatedLaneCounts[targetLane]
+                                .coerceAtMost(currentState.multiTargetCount.toLong())
+                                .coerceAtMost(currentUnconverted)
+                                .toInt()
 
-                        if (targetsInLane.isNotEmpty()) {
-                            targetedLanesCount++
-                            for (resident in targetsInLane) {
-                                if (currentUnconverted <= 0L) break
-                                val didConvert = resident.addWorship(superPreacherWorship)
-                                if (didConvert) {
-                                    currentUnconverted = (currentUnconverted - 1).coerceAtLeast(0L)
-                                    currentConverted++
-                                    currentRunConverted++
-                                    currentAllTimeConverted++
+                            if (maxCanConvertInLane > 0) {
+                                targetedLanesCount++
+                                var convertedInThisAction = 0L
+                                val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
+
+                                if (superPreacherWorship >= currentState.currentMaxWorship) {
+                                    convertedInThisAction = maxCanConvertInLane.toLong()
+                                    for (resident in targetsInLane.take(maxCanConvertInLane)) {
+                                        resident.isConverted = true
+                                        resident.currentWorship = currentState.currentMaxWorship
+                                    }
+                                } else {
+                                    for (resident in targetsInLane.take(maxCanConvertInLane)) {
+                                        if (currentUnconverted <= 0L) break
+                                        val didConvert = resident.addWorship(superPreacherWorship)
+                                        if (didConvert) {
+                                            convertedInThisAction++
+                                        }
+                                    }
+                                }
+
+                                if (convertedInThisAction > 0L) {
+                                    currentUnconverted = (currentUnconverted - convertedInThisAction).coerceAtLeast(0L)
+                                    currentConverted += convertedInThisAction
+                                    currentRunConverted += convertedInThisAction
+                                    currentAllTimeConverted += convertedInThisAction
                                     lastConvertedLane = targetLane
                                     convertedLanesThisTick.add(targetLane)
+                                    updatedLaneCounts[targetLane] = (updatedLaneCounts[targetLane] - convertedInThisAction).coerceAtLeast(0L)
                                 }
                             }
                         }
@@ -148,8 +189,30 @@ class GameEngine(
             }
         }
 
-        // Process converted queue: remove converted residents and append new ones at back of lane if remaining
-        processConvertedResidentsQueue(updatedResidents, currentUnconverted, currentState.currentMaxWorship)
+        // 3. Lane Replenishment Timer (0.5s cycle)
+        var newReplenishmentProgress = currentState.laneReplenishmentProgressSec + deltaTimeSec
+        val replenishmentInterval = GameConfig.LANE_REPLENISHMENT_INTERVAL_SEC
+        val isReplenishTick = newReplenishmentProgress >= replenishmentInterval || currentUnconverted <= 0L
+
+        val finalReplenishedLaneCounts: List<Long>
+        val syncedActiveResidents: List<Resident>
+
+        if (isReplenishTick) {
+            if (newReplenishmentProgress >= replenishmentInterval) {
+                newReplenishmentProgress %= replenishmentInterval
+            }
+            finalReplenishedLaneCounts = calculateReplenishedLaneCounts(
+                updatedLaneCounts,
+                currentUnconverted,
+                currentState.laneCapacity.toLong()
+            )
+            processConvertedResidentsQueue(updatedResidents, currentUnconverted, currentState.currentMaxWorship)
+            syncedActiveResidents = syncActiveResidentsPool(updatedResidents, finalReplenishedLaneCounts, currentState.currentMaxWorship, currentState.laneCapacity)
+        } else {
+            finalReplenishedLaneCounts = updatedLaneCounts
+            processConvertedResidentsQueue(updatedResidents, currentUnconverted, currentState.currentMaxWorship)
+            syncedActiveResidents = syncActiveResidentsPoolThrottled(updatedResidents, updatedLaneCounts, currentUnconverted, currentState.currentMaxWorship, currentState.laneCapacity)
+        }
 
         // Update recalculated active preachers
         val finalActivePreachers = PreacherManager.getActivePreacherCount(
@@ -167,12 +230,14 @@ class GameEngine(
             activePreachersCount = finalActivePreachers,
             followerIncomeProgressSec = newFollowerProgress,
             preacherIncomeProgressSec = newPreacherProgress,
+            laneReplenishmentProgressSec = newReplenishmentProgress,
             lastConvertedLane = lastConvertedLane,
             lastConvertedLanes = if (convertedLanesThisTick.isNotEmpty()) {
                 if (currentUnconverted >= 5L) convertedLanesThisTick.distinct() else convertedLanesThisTick
             } else currentState.lastConvertedLanes,
             conversionEventId = if (convertedLanesThisTick.isNotEmpty()) currentState.conversionEventId + 1 else currentState.conversionEventId,
-            activeResidents = updatedResidents
+            laneResidentsCount = finalReplenishedLaneCounts,
+            activeResidents = syncedActiveResidents
         )
     }
 
@@ -184,7 +249,7 @@ class GameEngine(
         val currentState = _gameState.value
         val updatedResidents = currentState.activeResidents.toMutableList()
         val unconvertedLeft = updatedResidents.filter { !it.isConverted }
-        if (unconvertedLeft.isEmpty()) return false
+        if (unconvertedLeft.isEmpty() && currentState.laneResidentsCount.all { it <= 0L }) return false
 
         val flushedLanes = mutableListOf<Int>()
         for (resident in unconvertedLeft) {
@@ -196,6 +261,7 @@ class GameEngine(
         processConvertedResidentsQueue(updatedResidents, 0L, currentState.currentMaxWorship)
 
         _gameState.value = currentState.copy(
+            laneResidentsCount = listOf(0L, 0L, 0L, 0L, 0L, 0L),
             activeResidents = updatedResidents,
             lastConvertedLanes = flushedLanes,
             conversionEventId = currentState.conversionEventId + 1
@@ -215,24 +281,38 @@ class GameEngine(
             return
         }
 
-        val maxCanConvert = currentState.unconvertedResidentsCount.coerceAtMost(currentState.multiTargetCount.toLong()).toInt()
+        val currentLaneCounts = getOrInitLaneCounts(currentState)
+        val availableInLane = currentLaneCounts.getOrElse(laneIndex) { 0L }
+        if (availableInLane <= 0L) return
+
+        val maxCanConvert = currentState.unconvertedResidentsCount
+            .coerceAtMost(currentState.multiTargetCount.toLong())
+            .coerceAtMost(availableInLane)
+            .toInt()
+
         if (maxCanConvert <= 0) return
 
-        val targets = currentState.activeResidents
+        val updatedResidents = currentState.activeResidents.toMutableList()
+        val targets = updatedResidents
             .filter { it.laneIndex == laneIndex && !it.isConverted }
-            .take(maxCanConvert)
-
-        if (targets.isEmpty()) return
 
         var newlyConvertedCount = 0L
         val convertedLanesThisTap = mutableListOf<Int>()
-        val updatedResidents = currentState.activeResidents.toMutableList()
 
-        for (resident in targets) {
-            val didConvert = resident.addWorship(currentState.worshipPerTap)
-            if (didConvert) {
-                newlyConvertedCount++
-                convertedLanesThisTap.add(laneIndex)
+        if (currentState.worshipPerTap >= currentState.currentMaxWorship) {
+            newlyConvertedCount = maxCanConvert.toLong()
+            convertedLanesThisTap.add(laneIndex)
+            for (resident in targets.take(maxCanConvert)) {
+                resident.isConverted = true
+                resident.currentWorship = currentState.currentMaxWorship
+            }
+        } else {
+            for (resident in targets.take(maxCanConvert)) {
+                val didConvert = resident.addWorship(currentState.worshipPerTap)
+                if (didConvert) {
+                    newlyConvertedCount++
+                    convertedLanesThisTap.add(laneIndex)
+                }
             }
         }
 
@@ -241,6 +321,9 @@ class GameEngine(
             val newConverted = currentState.convertedFollowersCount + newlyConvertedCount
             val newRunConverted = currentState.totalRunConvertedResidents + newlyConvertedCount
             val newAllTimeConverted = currentState.totalAllTimeConvertedResidents + newlyConvertedCount
+
+            val updatedLaneCounts = currentLaneCounts.toMutableList()
+            updatedLaneCounts[laneIndex] = (updatedLaneCounts[laneIndex] - newlyConvertedCount).coerceAtLeast(0L)
 
             if (newUnconverted <= 0L) {
                 val unconvertedLeft = updatedResidents.filter { !it.isConverted }
@@ -251,8 +334,13 @@ class GameEngine(
                 }
             }
 
-            // Process converted queue: remove converted residents and append new ones at back of lane if remaining
+            // Process converted queue: remove converted residents
             processConvertedResidentsQueue(updatedResidents, newUnconverted, currentState.currentMaxWorship)
+            val syncedActiveResidents = if (newUnconverted <= 0L) {
+                syncActiveResidentsPool(updatedResidents, listOf(0L, 0L, 0L, 0L, 0L, 0L), currentState.currentMaxWorship, currentState.laneCapacity)
+            } else {
+                syncActiveResidentsPoolThrottled(updatedResidents, updatedLaneCounts, newUnconverted, currentState.currentMaxWorship, currentState.laneCapacity)
+            }
 
             val updatedActivePreachers = PreacherManager.getActivePreacherCount(
                 unlockedPreachersCount = currentState.unlockedPreachersCount,
@@ -268,11 +356,182 @@ class GameEngine(
                 lastConvertedLane = laneIndex,
                 lastConvertedLanes = if (newUnconverted >= 5L) listOf(laneIndex) else convertedLanesThisTap,
                 conversionEventId = currentState.conversionEventId + 1,
-                activeResidents = updatedResidents
+                laneResidentsCount = if (newUnconverted <= 0L) listOf(0L, 0L, 0L, 0L, 0L, 0L) else updatedLaneCounts,
+                activeResidents = syncedActiveResidents
             )
         } else {
             _gameState.value = currentState.copy(activeResidents = updatedResidents)
         }
+    }
+
+    private fun getOrInitLaneCounts(currentState: GameState): List<Long> {
+        val totalUnconverted = currentState.unconvertedResidentsCount
+        if (totalUnconverted <= 0L) {
+            return listOf(0L, 0L, 0L, 0L, 0L, 0L)
+        }
+        val countsFromActive = (0 until 6).map { laneIdx ->
+            currentState.activeResidents.count { it.laneIndex == laneIdx && !it.isConverted }.toLong()
+        }
+        if (countsFromActive.sum() == totalUnconverted) {
+            return countsFromActive.map { it.coerceAtMost(currentState.laneCapacity.toLong()) }
+        }
+        val result = if (currentState.laneResidentsCount.size == 6) {
+            val sum = currentState.laneResidentsCount.sum()
+            val capacity = currentState.laneCapacity.toLong()
+            if (sum == totalUnconverted || (sum >= capacity && sum <= totalUnconverted)) {
+                currentState.laneResidentsCount.toMutableList()
+            } else {
+                calculateReplenishedLaneCounts(
+                    currentState.laneResidentsCount,
+                    totalUnconverted,
+                    currentState.laneCapacity.toLong()
+                ).toMutableList()
+            }
+        } else {
+            calculateReplenishedLaneCounts(
+                listOf(0L, 0L, 0L, 0L, 0L, 0L),
+                totalUnconverted,
+                currentState.laneCapacity.toLong()
+            ).toMutableList()
+        }
+
+        for (i in 0 until 6) {
+            if (countsFromActive[i] > result[i]) {
+                result[i] = countsFromActive[i].coerceAtMost(currentState.laneCapacity.toLong())
+            }
+        }
+        return result
+    }
+
+    private fun calculateReplenishedLaneCounts(
+        currentLaneCounts: List<Long>,
+        totalUnconverted: Long,
+        laneCapacity: Long
+    ): List<Long> {
+        if (totalUnconverted <= 0L) return listOf(0L, 0L, 0L, 0L, 0L, 0L)
+
+        val updated = if (currentLaneCounts.size == 6) currentLaneCounts.toMutableList() else MutableList(6) { 0L }
+
+        // Clamp individual lanes to laneCapacity and totalUnconverted
+        for (i in 0 until 6) {
+            updated[i] = updated[i].coerceAtMost(laneCapacity).coerceAtMost(totalUnconverted)
+        }
+
+        val currentSum = updated.sum()
+
+        // If sum exceeds totalUnconverted (e.g. after conversions), reduce from lanes right-to-left
+        if (currentSum > totalUnconverted) {
+            var excess = currentSum - totalUnconverted
+            for (i in 5 downTo 0) {
+                if (excess <= 0L) break
+                val reduce = updated[i].coerceAtMost(excess)
+                updated[i] -= reduce
+                excess -= reduce
+            }
+        }
+
+        // Distribute unassigned residents evenly (round-robin) to lanes with space (< laneCapacity)
+        var unassigned = totalUnconverted - updated.sum()
+        var addedAny = true
+        while (addedAny && unassigned > 0L) {
+            addedAny = false
+            for (i in 0 until 6) {
+                if (unassigned <= 0L) break
+                if (updated[i] < laneCapacity) {
+                    updated[i]++
+                    unassigned--
+                    addedAny = true
+                }
+            }
+        }
+        return updated
+    }
+
+    private fun syncActiveResidentsPool(
+        existingResidents: List<Resident>,
+        laneCounts: List<Long>,
+        maxWorship: Double,
+        laneCapacity: Int = GameConfig.INITIAL_LANE_CAPACITY
+    ): List<Resident> {
+        val result = existingResidents.toMutableList()
+
+        for (laneIdx in 0 until 6) {
+            val targetVisual = laneCounts.getOrElse(laneIdx) { 0L }.coerceAtMost(5L).coerceAtMost(laneCapacity.toLong()).toInt()
+            val currentUnconvertedInLane = result.filter { it.laneIndex == laneIdx && !it.isConverted }
+
+            if (currentUnconvertedInLane.size > targetVisual) {
+                var excess = currentUnconvertedInLane.size - targetVisual
+                val it = result.iterator()
+                while (it.hasNext() && excess > 0) {
+                    val r = it.next()
+                    if (r.laneIndex == laneIdx && !r.isConverted) {
+                        it.remove()
+                        excess--
+                    }
+                }
+            } else if (currentUnconvertedInLane.size < targetVisual) {
+                val needed = targetVisual - currentUnconvertedInLane.size
+                repeat(needed) {
+                    result.add(
+                        Resident(
+                            id = "resident_${Random.nextInt(100000, 999999)}",
+                            laneIndex = laneIdx,
+                            maxWorship = maxWorship,
+                            skinVariant = Random.nextInt(0, 5),
+                            hairVariant = Random.nextInt(0, 5),
+                            shirtVariant = Random.nextInt(0, 6),
+                            pantsVariant = Random.nextInt(0, 5)
+                        )
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    private fun syncActiveResidentsPoolThrottled(
+        existingResidents: List<Resident>,
+        laneCounts: List<Long>,
+        totalUnconverted: Long,
+        maxWorship: Double,
+        laneCapacity: Int = GameConfig.INITIAL_LANE_CAPACITY
+    ): List<Resident> {
+        val result = existingResidents.toMutableList()
+        if (totalUnconverted <= 0L) return result
+
+        for (laneIdx in 0 until 6) {
+            val mathQueueInLane = laneCounts.getOrElse(laneIdx) { 0L }
+            val currentUnconvertedInLane = result.count { it.laneIndex == laneIdx && !it.isConverted }
+            val maxAllowed = mathQueueInLane.coerceAtMost(5L).coerceAtMost(laneCapacity.toLong()).toInt()
+
+            if (currentUnconvertedInLane > maxAllowed) {
+                var excess = currentUnconvertedInLane - maxAllowed
+                val it = result.iterator()
+                while (it.hasNext() && excess > 0) {
+                    val r = it.next()
+                    if (r.laneIndex == laneIdx && !r.isConverted) {
+                        it.remove()
+                        excess--
+                    }
+                }
+            } else if (mathQueueInLane >= 4L && currentUnconvertedInLane < minOf(4, maxAllowed)) {
+                val needed = minOf(4, maxAllowed) - currentUnconvertedInLane
+                repeat(needed) {
+                    result.add(
+                        Resident(
+                            id = "resident_${Random.nextInt(100000, 999999)}",
+                            laneIndex = laneIdx,
+                            maxWorship = maxWorship,
+                            skinVariant = Random.nextInt(0, 5),
+                            hairVariant = Random.nextInt(0, 5),
+                            shirtVariant = Random.nextInt(0, 6),
+                            pantsVariant = Random.nextInt(0, 5)
+                        )
+                    )
+                }
+            }
+        }
+        return result
     }
 
     private fun processConvertedResidentsQueue(
@@ -292,16 +551,13 @@ class GameEngine(
         val allConverted = updatedResidents.filter { it.isConverted }
         if (allConverted.isEmpty()) return
 
-        val convertedList = if (currentUnconverted >= 5L) {
-            // When queue is >= 5, only convert/replace the FIRST sprite in each lane per action, resetting extra converted sprites
-            val convertedToProcess = mutableListOf<Resident>()
+        if (currentUnconverted >= 5L) {
+            // When queue is >= 5, only convert the FIRST sprite in each lane per action, resetting extra converted sprites
             val lanesHandled = mutableSetOf<Int>()
-
             for (resident in updatedResidents) {
                 if (resident.isConverted) {
                     if (resident.laneIndex !in lanesHandled) {
                         lanesHandled.add(resident.laneIndex)
-                        convertedToProcess.add(resident)
                     } else {
                         // Reset extra converted resident in the same lane so its sprite is preserved
                         resident.isConverted = false
@@ -309,31 +565,9 @@ class GameEngine(
                     }
                 }
             }
-            convertedToProcess
-        } else {
-            allConverted
         }
 
         updatedResidents.removeAll { it.isConverted }
-
-        var unconvertedInList = updatedResidents.count { !it.isConverted }.toLong()
-
-        for (converted in convertedList) {
-            if (unconvertedInList < currentUnconverted) {
-                updatedResidents.add(
-                    Resident(
-                        id = "resident_${Random.nextInt(100000, 999999)}",
-                        laneIndex = converted.laneIndex,
-                        maxWorship = maxWorship,
-                        skinVariant = Random.nextInt(0, 5),
-                        hairVariant = Random.nextInt(0, 5),
-                        shirtVariant = Random.nextInt(0, 6),
-                        pantsVariant = Random.nextInt(0, 5)
-                    )
-                )
-                unconvertedInList++
-            }
-        }
     }
 
     /**
@@ -450,11 +684,12 @@ class GameEngine(
         val nextTotalResidents = GameConfig.calculateMaxResidents(nextLevel)
         val nextMaxWorship = GameConfig.calculateMaxWorship(nextLevel, currentState.worshipReductionPct)
 
-        val newResidentsPool = generateResidentsPool(
-            count = nextTotalResidents,
-            maxWorship = nextMaxWorship,
-            laneCapacity = currentState.laneCapacity
+        val newLaneCounts = calculateReplenishedLaneCounts(
+            listOf(0L, 0L, 0L, 0L, 0L, 0L),
+            nextTotalResidents,
+            currentState.laneCapacity.toLong()
         )
+        val newResidentsPool = syncActiveResidentsPool(emptyList(), newLaneCounts, nextMaxWorship)
 
         val activePreachers = PreacherManager.getActivePreacherCount(
             unlockedPreachersCount = currentState.unlockedPreachersCount,
@@ -477,6 +712,7 @@ class GameEngine(
             activePreachersCount = activePreachers,
             followerIncomeProgressSec = 0.0,
             preacherIncomeProgressSec = 0.0,
+            laneResidentsCount = newLaneCounts,
             activeResidents = newResidentsPool
         )
 
@@ -507,6 +743,13 @@ class GameEngine(
         val level1TotalResidents = GameConfig.calculateMaxResidents(1)
         val level1MaxWorship = GameConfig.calculateMaxWorship(1, 0.0)
 
+        val newLaneCounts = calculateReplenishedLaneCounts(
+            listOf(0L, 0L, 0L, 0L, 0L, 0L),
+            level1TotalResidents,
+            GameConfig.INITIAL_LANE_CAPACITY.toLong()
+        )
+        val newResidentsPool = syncActiveResidentsPool(emptyList(), newLaneCounts, level1MaxWorship)
+
         _gameState.value = GameState(
             settlementLevel = 1,
             stage = SettlementStage.VILLAGE,
@@ -530,7 +773,8 @@ class GameEngine(
             totalEldritchPointsObtained = newTotalEldritchObtained,
             totalDailyChestsClaimed = currentState.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = currentState.lastDailyRewardClaimedTimestamp,
-            activeResidents = generateResidentsPool(level1TotalResidents, level1MaxWorship, GameConfig.INITIAL_LANE_CAPACITY)
+            laneResidentsCount = newLaneCounts,
+            activeResidents = newResidentsPool
         )
 
         recalculateUpgradeEffects()
@@ -572,9 +816,18 @@ class GameEngine(
         )
 
         val updatedResidents = currentState.activeResidents.toMutableList()
+        val updatedLaneCounts = currentState.laneResidentsCount.toMutableList()
         val newlyConverted = result.newlyConvertedFollowers
 
         if (newlyConverted > 0L) {
+            var remainingToDeduct = newlyConverted
+            for (i in 0 until 6) {
+                if (remainingToDeduct <= 0L) break
+                val deduct = updatedLaneCounts[i].coerceAtMost(remainingToDeduct)
+                updatedLaneCounts[i] -= deduct
+                remainingToDeduct -= deduct
+            }
+
             var remainingToMark = newlyConverted
             for (resident in updatedResidents) {
                 if (remainingToMark <= 0L) break
@@ -584,21 +837,15 @@ class GameEngine(
                     remainingToMark--
                 }
             }
-            processConvertedResidentsQueue(updatedResidents, newUnconverted, currentState.currentMaxWorship)
         }
 
-        // Ensure active residents pool does not contain more unconverted residents than newUnconverted
-        var unconvertedInPool = updatedResidents.count { !it.isConverted }.toLong()
-        if (unconvertedInPool > newUnconverted) {
-            val it = updatedResidents.iterator()
-            while (it.hasNext() && unconvertedInPool > newUnconverted) {
-                val resident = it.next()
-                if (!resident.isConverted) {
-                    it.remove()
-                    unconvertedInPool--
-                }
-            }
-        }
+        val replenishedLaneCounts = calculateReplenishedLaneCounts(
+            updatedLaneCounts,
+            newUnconverted,
+            currentState.laneCapacity.toLong()
+        )
+        processConvertedResidentsQueue(updatedResidents, newUnconverted, currentState.currentMaxWorship)
+        val syncedActiveResidents = syncActiveResidentsPool(updatedResidents, replenishedLaneCounts, currentState.currentMaxWorship)
 
         _gameState.value = currentState.copy(
             money = newMoney,
@@ -608,7 +855,8 @@ class GameEngine(
             totalRunConvertedResidents = newRunConverted,
             totalAllTimeConvertedResidents = newAllTimeConverted,
             activePreachersCount = newActivePreachers,
-            activeResidents = updatedResidents
+            laneResidentsCount = replenishedLaneCounts,
+            activeResidents = syncedActiveResidents
         )
     }
 
@@ -677,6 +925,17 @@ class GameEngine(
         val merchIntervalReduction = merchCount * 0.01
         val finalFollowerInterval = (followerInterval - merchIntervalReduction).coerceAtLeast(0.30)
 
+        val updatedLaneCounts = calculateReplenishedLaneCounts(
+            currentState.laneResidentsCount,
+            currentState.unconvertedResidentsCount,
+            finalLaneCapacity.toLong()
+        )
+        val updatedActiveResidents = syncActiveResidentsPool(
+            currentState.activeResidents,
+            updatedLaneCounts,
+            newMaxWorship
+        )
+
         _gameState.value = currentState.copy(
             worshipPerTap = finalWorshipPerTap,
             laneCapacity = finalLaneCapacity,
@@ -693,7 +952,9 @@ class GameEngine(
             maxOfflineHours = offlineHours,
             globalIncomeMultiplier = globalMultiplier,
             isCompoundUnlocked = compoundUnlocked,
-            currentMaxWorship = newMaxWorship
+            currentMaxWorship = newMaxWorship,
+            laneResidentsCount = updatedLaneCounts,
+            activeResidents = updatedActiveResidents
         )
     }
 
@@ -701,6 +962,11 @@ class GameEngine(
         val stage = SettlementStage.fromLevel(level)
         val totalResidents = GameConfig.calculateMaxResidents(level)
         val maxWorship = GameConfig.calculateMaxWorship(level)
+        val initialLaneCounts = calculateReplenishedLaneCounts(
+            listOf(0L, 0L, 0L, 0L, 0L, 0L),
+            totalResidents,
+            GameConfig.INITIAL_LANE_CAPACITY.toLong()
+        )
         val residentsPool = generateResidentsPool(totalResidents, maxWorship, GameConfig.INITIAL_LANE_CAPACITY)
 
         return GameState(
@@ -710,12 +976,13 @@ class GameEngine(
             unconvertedResidentsCount = totalResidents,
             convertedFollowersCount = 0L,
             currentMaxWorship = maxWorship,
+            laneResidentsCount = initialLaneCounts,
             activeResidents = residentsPool
         )
     }
 
     private fun generateResidentsPool(count: Long, maxWorship: Double, laneCapacity: Int): List<Resident> {
-        val totalActiveInPool = (laneCapacity * 6).coerceAtLeast(18).coerceAtMost(60)
+        val totalActiveInPool = (laneCapacity * 6).coerceAtLeast(18)
         val poolSize = count.coerceAtMost(totalActiveInPool.toLong()).toInt()
 
         return List(poolSize) { index ->
@@ -795,8 +1062,10 @@ class GameEngine(
             while (quest.currentProgress >= quest.targetForCurrentLevel) {
                 val completedLevel = quest.currentLevel
                 quest.currentLevel++
-                chestAwardedCount++
-                completedToasts.add("${quest.name} Level $completedLevel completed!")
+                val chestsForThisLevel = if (quest.id == "q_settlement_level") completedLevel else 1
+                chestAwardedCount += chestsForThisLevel
+                val bonusText = if (chestsForThisLevel > 1) " (+$chestsForThisLevel Care Packages)" else ""
+                completedToasts.add("${quest.name} Level $completedLevel completed!$bonusText")
             }
         }
 
@@ -865,7 +1134,7 @@ class GameEngine(
         maxWorship: Double,
         laneCapacity: Int
     ): List<Resident> {
-        val totalActiveInPool = (laneCapacity * 6).coerceAtLeast(18).coerceAtMost(60)
+        val totalActiveInPool = (laneCapacity * 6).coerceAtLeast(18)
         val unconvertedInPool = unconvertedResidents.coerceAtMost(totalActiveInPool.toLong()).toInt()
 
         return List(unconvertedInPool) { index ->
