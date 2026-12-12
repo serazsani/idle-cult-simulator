@@ -42,6 +42,12 @@ object VersionNotes {
                 "Achievements are here!",
                 "Version upgrade notes enhancement"
             )
+        ),
+        VersionNote(
+            version = "1.05",
+            notes = listOf(
+                "Upgrade balance changes"
+            )
         )
     )
 

@@ -123,8 +123,8 @@ object GameConfig {
                 description = "+1 Lane queue capacity per lane",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.LANE_CAPACITY,
-                baseCost = 25.0,
-                costMultiplier = 2.80,
+                baseCost = 20.0,
+                costMultiplier = 2.20,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1000
             ),
@@ -169,42 +169,42 @@ object GameConfig {
                 description = "+50% Money yield generation",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.MONEY_YIELD_MULTIPLIER,
-                baseCost = 30.0,
-                costMultiplier = 1.50,
+                baseCost = 25.0,
+                costMultiplier = 1.40,
                 effectValuePerLevel = 0.50,
                 maxLevel = 500
             ),
             Upgrade(
                 id = "s_follower_speed",
                 name = "Spend like there's no tomorrow!",
-                description = "-0.20s Follower income interval",
+                description = "-0.10s Follower income interval",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
                 baseCost = 50.0,
-                costMultiplier = 2.60,
-                effectValuePerLevel = 0.20,
-                maxLevel = 10
+                costMultiplier = 2.50,
+                effectValuePerLevel = 0.10,
+                maxLevel = 20
             ),
             Upgrade(
                 id = "s_preacher_speed",
                 name = "Better pamphlets",
-                description = "-0.20s Preacher conversion tick interval",
+                description = "-0.10s Preacher conversion tick interval",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
                 baseCost = 50.0,
-                costMultiplier = 2.60,
-                effectValuePerLevel = 0.20,
-                maxLevel = 10
+                costMultiplier = 2.50,
+                effectValuePerLevel = 0.10,
+                maxLevel = 20
             ),
             Upgrade(
                 id = "s_sacrifice_yield",
                 name = "Leftovers",
-                description = "+20% Sacrifice reward yield",
+                description = "+25% Sacrifice reward yield",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
                 baseCost = 50.0,
                 costMultiplier = 1.80,
-                effectValuePerLevel = 0.20,
+                effectValuePerLevel = 0.25,
                 maxLevel = 500
             ),
 
