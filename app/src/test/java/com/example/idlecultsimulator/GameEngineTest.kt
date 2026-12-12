@@ -6,6 +6,8 @@ import com.example.idlecultsimulator.game.OfflineProgressCalculator
 import com.example.idlecultsimulator.game.PrestigeSystem
 import com.example.idlecultsimulator.game.Resident
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -371,7 +373,7 @@ class GameEngineTest {
         assertEquals(0, chestItem.count)
         setGameState(engine, state.copy(compoundItems = items))
         // Cannot open when count is 0
-        assertEquals(false, engine.openChest())
+        assertNull(engine.openChest())
 
         // Set chest count = 5
         chestItem.count = 5
@@ -379,7 +381,7 @@ class GameEngineTest {
 
         // Open 1 chest
         val opened = engine.openChest()
-        assertTrue(opened)
+        assertNotNull(opened)
 
         val newState = engine.gameState.value
         val newChestCount = newState.compoundItems.find { it.id == "chest" }!!.count
@@ -1070,7 +1072,79 @@ class GameEngineTest {
         assertEquals((offlineResultBase.addedMoney + offlineResultBase.addedFaith) * 1.10,
             offlineResultBonus.addedMoney + offlineResultBonus.addedFaith, 0.001)
     }
+
+    @Test
+    fun testConversionTiedToMathematicalCapacityWhenActiveResidentsIsClampedToFiveVisualSprites() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        // In real runtime, activeResidents pool holds only 5 visual residents per lane (30 total)
+        val visualResidents = MutableList(30) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            laneCapacity = 20,
+            multiTargetCount = 20,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 1000L,
+            convertedFollowersCount = 0L,
+            laneResidentsCount = listOf(20L, 20L, 20L, 20L, 20L, 20L),
+            activeResidents = visualResidents
+        ))
+
+        // Tap lane 0 with 20-resident capacity and 20 multiTargetCount, but only 5 visual residents in lane 0
+        engine.tapLane(0)
+
+        val updatedState = engine.gameState.value
+        // Math says 20 residents convert, not clamped to 5 visual sprites
+        assertEquals(20L, updatedState.convertedFollowersCount)
+        assertEquals(980L, updatedState.unconvertedResidentsCount)
+        assertEquals(0L, updatedState.laneResidentsCount[0])
+    }
+
+    @Test
+    fun testPreacherConversionTiedToMathematicalCapacityWhenActiveResidentsIsClampedToFiveVisualSprites() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val visualResidents = MutableList(30) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            preacherTickIntervalSec = 1.0,
+            laneCapacity = 20,
+            multiTargetCount = 20,
+            worshipPerTap = 500.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 1000L,
+            convertedFollowersCount = 0L,
+            laneResidentsCount = listOf(20L, 20L, 20L, 20L, 20L, 20L),
+            activeResidents = visualResidents
+        ))
+
+        engine.tick(1.0)
+
+        val updatedState = engine.gameState.value
+        assertEquals(20L, updatedState.convertedFollowersCount)
+        assertEquals(980L, updatedState.unconvertedResidentsCount)
+        // Replenishment tick (1.0s >= 0.5s) refilled lane 0 to capacity 20 from remaining 980 unconverted settlement residents
+        assertEquals(20L, updatedState.laneResidentsCount[0])
+    }
 }
+
 
 
 

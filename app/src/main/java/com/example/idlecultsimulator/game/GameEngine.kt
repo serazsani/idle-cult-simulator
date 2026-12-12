@@ -92,24 +92,13 @@ class GameEngine(
                             .toInt()
 
                         if (maxCanConvertInLane > 0) {
-                            var convertedInThisAction = 0L
-                            val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-
-                            if (currentState.worshipPerTap >= currentState.currentMaxWorship) {
-                                convertedInThisAction = maxCanConvertInLane.toLong()
-                                for (resident in targetsInLane.take(maxCanConvertInLane)) {
-                                    resident.isConverted = true
-                                    resident.currentWorship = currentState.currentMaxWorship
-                                }
-                            } else {
-                                for (resident in targetsInLane.take(maxCanConvertInLane)) {
-                                    if (currentUnconverted <= 0L) break
-                                    val didConvert = resident.addWorship(currentState.worshipPerTap)
-                                    if (didConvert) {
-                                        convertedInThisAction++
-                                    }
-                                }
-                            }
+                            val convertedInThisAction = performLaneConversion(
+                                targetLane = targetLane,
+                                worshipPower = currentState.worshipPerTap,
+                                maxCanConvert = maxCanConvertInLane,
+                                currentMaxWorship = currentState.currentMaxWorship,
+                                updatedResidents = updatedResidents
+                            )
 
                             if (convertedInThisAction > 0L) {
                                 currentUnconverted = (currentUnconverted - convertedInThisAction).coerceAtLeast(0L)
@@ -145,24 +134,13 @@ class GameEngine(
 
                             if (maxCanConvertInLane > 0) {
                                 targetedLanesCount++
-                                var convertedInThisAction = 0L
-                                val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-
-                                if (superPreacherWorship >= currentState.currentMaxWorship) {
-                                    convertedInThisAction = maxCanConvertInLane.toLong()
-                                    for (resident in targetsInLane.take(maxCanConvertInLane)) {
-                                        resident.isConverted = true
-                                        resident.currentWorship = currentState.currentMaxWorship
-                                    }
-                                } else {
-                                    for (resident in targetsInLane.take(maxCanConvertInLane)) {
-                                        if (currentUnconverted <= 0L) break
-                                        val didConvert = resident.addWorship(superPreacherWorship)
-                                        if (didConvert) {
-                                            convertedInThisAction++
-                                        }
-                                    }
-                                }
+                                val convertedInThisAction = performLaneConversion(
+                                    targetLane = targetLane,
+                                    worshipPower = superPreacherWorship,
+                                    maxCanConvert = maxCanConvertInLane,
+                                    currentMaxWorship = currentState.currentMaxWorship,
+                                    updatedResidents = updatedResidents
+                                )
 
                                 if (convertedInThisAction > 0L) {
                                     currentUnconverted = (currentUnconverted - convertedInThisAction).coerceAtLeast(0L)
@@ -293,30 +271,17 @@ class GameEngine(
         if (maxCanConvert <= 0) return
 
         val updatedResidents = currentState.activeResidents.toMutableList()
-        val targets = updatedResidents
-            .filter { it.laneIndex == laneIndex && !it.isConverted }
 
-        var newlyConvertedCount = 0L
-        val convertedLanesThisTap = mutableListOf<Int>()
-
-        if (currentState.worshipPerTap >= currentState.currentMaxWorship) {
-            newlyConvertedCount = maxCanConvert.toLong()
-            convertedLanesThisTap.add(laneIndex)
-            for (resident in targets.take(maxCanConvert)) {
-                resident.isConverted = true
-                resident.currentWorship = currentState.currentMaxWorship
-            }
-        } else {
-            for (resident in targets.take(maxCanConvert)) {
-                val didConvert = resident.addWorship(currentState.worshipPerTap)
-                if (didConvert) {
-                    newlyConvertedCount++
-                    convertedLanesThisTap.add(laneIndex)
-                }
-            }
-        }
+        val newlyConvertedCount = performLaneConversion(
+            targetLane = laneIndex,
+            worshipPower = currentState.worshipPerTap,
+            maxCanConvert = maxCanConvert,
+            currentMaxWorship = currentState.currentMaxWorship,
+            updatedResidents = updatedResidents
+        )
 
         if (newlyConvertedCount > 0L) {
+            val convertedLanesThisTap = mutableListOf(laneIndex)
             val newUnconverted = (currentState.unconvertedResidentsCount - newlyConvertedCount).coerceAtLeast(0L)
             val newConverted = currentState.convertedFollowersCount + newlyConvertedCount
             val newRunConverted = currentState.totalRunConvertedResidents + newlyConvertedCount
@@ -361,6 +326,41 @@ class GameEngine(
             )
         } else {
             _gameState.value = currentState.copy(activeResidents = updatedResidents)
+        }
+    }
+
+    /**
+     * Converts or adds worship to residents in [targetLane] up to [maxCanConvert].
+     * Uses the mathematical count [maxCanConvert] for total converted followers, while updating
+     * the visible resident sprites in [updatedResidents] for animations.
+     * @return Number of mathematical residents converted in this action.
+     */
+    private fun performLaneConversion(
+        targetLane: Int,
+        worshipPower: Double,
+        maxCanConvert: Int,
+        currentMaxWorship: Double,
+        updatedResidents: MutableList<Resident>
+    ): Long {
+        if (maxCanConvert <= 0) return 0L
+
+        val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
+
+        val didConvert: Boolean = if (worshipPower >= currentMaxWorship) {
+            true
+        } else {
+            val frontResident = targetsInLane.firstOrNull()
+            frontResident?.addWorship(worshipPower) ?: true
+        }
+
+        if (didConvert) {
+            for (resident in targetsInLane.take(maxCanConvert)) {
+                resident.isConverted = true
+                resident.currentWorship = currentMaxWorship
+            }
+            return maxCanConvert.toLong()
+        } else {
+            return 0L
         }
     }
 
@@ -630,32 +630,37 @@ class GameEngine(
     /**
      * Consumes 1 Care Package (chest).
      * Has a 2% chance to award 2 new Care Packages, otherwise awards +1 to a random eligible non-chest item.
+     * Returns the item awarded, or null if chest cannot be opened.
      */
-    fun openChest(): Boolean {
+    fun openChest(): CompoundItem? {
         val currentState = _gameState.value
         val items = currentState.compoundItems.map { it.copy() }
-        val chestItem = items.find { it.id == "chest" } ?: return false
+        val chestItem = items.find { it.id == "chest" } ?: return null
 
-        if (chestItem.count <= 0) return false
+        if (chestItem.count <= 0) return null
 
         chestItem.count--
 
+        val awardedItem: CompoundItem
         val isJackpot = Random.nextDouble() < 0.02
         if (isJackpot) {
             chestItem.count += 2
+            awardedItem = chestItem.copy(count = 2)
         } else {
             val eligibleItems = items.filter { it.id != "chest" && !it.isMaxed }
             if (eligibleItems.isNotEmpty()) {
                 val selected = eligibleItems[Random.nextInt(eligibleItems.size)]
                 selected.count++
+                awardedItem = selected.copy(count = 1)
             } else {
                 chestItem.count++
+                awardedItem = chestItem.copy(count = 1)
             }
         }
 
         _gameState.value = currentState.copy(compoundItems = items)
         recalculateUpgradeEffects()
-        return true
+        return awardedItem
     }
 
     /**

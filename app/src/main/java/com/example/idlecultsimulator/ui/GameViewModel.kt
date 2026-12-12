@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.idlecultsimulator.auth.PlayGamesAccountState
 import com.example.idlecultsimulator.auth.PlayGamesAuthManager
+import com.example.idlecultsimulator.game.CompoundItem
 import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameSaveManager
 import com.example.idlecultsimulator.game.GameState
@@ -36,6 +37,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showUpdateNotes = MutableStateFlow(false)
     val showUpdateNotes: StateFlow<Boolean> = _showUpdateNotes.asStateFlow()
 
+    private val _carePackageReward = MutableStateFlow<CompoundItem?>(null)
+    val carePackageReward: StateFlow<CompoundItem?> = _carePackageReward.asStateFlow()
+
     private val _playGamesAccountState = MutableStateFlow(PlayGamesAccountState())
     val playGamesAccountState: StateFlow<PlayGamesAccountState> = _playGamesAccountState.asStateFlow()
 
@@ -46,8 +50,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     val updateNotes: List<String> = listOf(
-        "Upgrade costs and caps rebalanced",
-        "Apply income bonuses for eldritch points"
+        "Fixed incorrect lane conversions",
+        "Added item popups"
     )
 
     private var hasPendingDailyReward = false
@@ -314,9 +318,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openChest() {
-        if (engine.openChest()) {
+        val reward = engine.openChest()
+        if (reward != null) {
+            _carePackageReward.value = reward
             saveGame()
         }
+    }
+
+    fun dismissCarePackageReward() {
+        _carePackageReward.value = null
     }
 
     fun dismissUpdateNotes() {

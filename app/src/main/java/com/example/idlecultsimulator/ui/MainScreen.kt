@@ -54,6 +54,7 @@ import com.example.idlecultsimulator.ui.theme.EldritchGreen
 import com.example.idlecultsimulator.ui.theme.FaithPurple
 import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
+import com.example.idlecultsimulator.ui.components.CarePackageRewardDialog
 import com.example.idlecultsimulator.ui.components.GooglePlayGamesDialog
 import com.example.idlecultsimulator.ui.theme.MoneyYellow
 
@@ -66,6 +67,7 @@ fun MainScreen(
     val offlineResult by viewModel.offlineResult.collectAsState()
     val showDailyReward by viewModel.showDailyReward.collectAsState()
     val showUpdateNotes by viewModel.showUpdateNotes.collectAsState()
+    val carePackageReward by viewModel.carePackageReward.collectAsState()
     val playGamesAccountState by viewModel.playGamesAccountState.collectAsState()
     val showPlayGamesStartupPrompt by viewModel.showPlayGamesStartupPrompt.collectAsState()
 
@@ -73,6 +75,13 @@ fun MainScreen(
     val activity = context as? Activity
 
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    carePackageReward?.let { reward ->
+        CarePackageRewardDialog(
+            item = reward,
+            onClaim = { viewModel.dismissCarePackageReward() }
+        )
+    }
 
     if (showUpdateNotes) {
         UpdateNotesDialog(

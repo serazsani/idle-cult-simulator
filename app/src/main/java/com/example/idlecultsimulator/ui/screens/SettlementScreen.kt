@@ -288,7 +288,7 @@ private fun SettlementPanelCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "QUESTS",
+                        text = "Q & A",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
