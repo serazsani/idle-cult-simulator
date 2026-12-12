@@ -11,7 +11,8 @@ import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameSaveManager
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
-import com.example.idlecultsimulator.ui.NumberFormatMode
+import com.example.idlecultsimulator.game.VersionNote
+import com.example.idlecultsimulator.game.VersionNotes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,9 +50,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var versionName: String = "1.0"
         private set
 
-    val updateNotes: List<String> = listOf(
-        "Acshievements are here"
-    )
+    var updateNotes: List<VersionNote> = emptyList()
+        private set
 
     private var hasPendingDailyReward = false
 
@@ -134,16 +134,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // 2. Check for App Updates
         val (currentVersionCode, versionStr) = getPackageVersionInfo()
         versionName = versionStr
-        val lastSeenVersionCode = saveManager.getLastSeenVersionCode()
+        var lastSeenVersion = saveManager.getLastSeenVersionName()
 
-        if (lastSeenVersionCode in 1..<currentVersionCode) {
-            // Existing player updated from an older tracked version!
-            _showUpdateNotes.value = true
-        } else if (lastSeenVersionCode == 0 && savedData != null) {
-            // Existing player upgrading to the version that introduces version tracking!
+        if (lastSeenVersion == null && (saveManager.getLastSeenVersionCode() > 0 || savedData != null)) {
+            // Player is upgrading from an older version prior to versionName string tracking!
+            lastSeenVersion = "1.00"
+        }
+
+        val missedNotes = VersionNotes.getNotesSince(lastSeenVersion, currentVersionName = versionStr)
+        if (missedNotes.isNotEmpty()) {
+            updateNotes = missedNotes
             _showUpdateNotes.value = true
         }
 
+        saveManager.saveLastSeenVersionName(versionStr)
         saveManager.saveLastSeenVersionCode(currentVersionCode)
 
         // 3. Game tick loop running on ViewModel scope with periodic auto-save

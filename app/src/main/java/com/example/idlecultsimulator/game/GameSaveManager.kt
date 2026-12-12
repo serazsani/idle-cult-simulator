@@ -37,6 +37,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_TOTAL_DAILY_CHESTS_CLAIMED = "total_daily_chests_claimed"
         private const val KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP = "last_daily_reward_claimed_timestamp"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
+        private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
         private const val KEY_PLAY_GAMES_CONNECTED = "play_games_connected"
         private const val KEY_PLAY_GAMES_PLAYER_ID = "play_games_player_id"
         private const val KEY_PLAY_GAMES_DISPLAY_NAME = "play_games_display_name"
@@ -49,6 +50,14 @@ class GameSaveManager(context: Context) {
 
     fun saveLastSeenVersionCode(versionCode: Int) {
         prefs.edit { putInt(KEY_LAST_SEEN_VERSION_CODE, versionCode) }
+    }
+
+    fun getLastSeenVersionName(): String? {
+        return prefs.getString(KEY_LAST_SEEN_VERSION_NAME, null)
+    }
+
+    fun saveLastSeenVersionName(versionName: String) {
+        prefs.edit { putString(KEY_LAST_SEEN_VERSION_NAME, versionName) }
     }
 
     fun savePlayGamesAccountState(isConnected: Boolean, playerId: String?, displayName: String?, iconUri: String?) {

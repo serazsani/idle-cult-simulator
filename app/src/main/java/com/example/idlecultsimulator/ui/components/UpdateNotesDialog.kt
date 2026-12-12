@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.idlecultsimulator.game.VersionNote
 import com.example.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.example.idlecultsimulator.ui.theme.DarkBackground
 import com.example.idlecultsimulator.ui.theme.FaithPurple
@@ -34,7 +35,7 @@ import com.example.idlecultsimulator.ui.theme.MoneyYellow
 @Composable
 fun UpdateNotesDialog(
     versionName: String,
-    notes: List<String>,
+    versionNotes: List<VersionNote>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -65,20 +66,34 @@ fun UpdateNotesDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp)
+                        .heightIn(max = 280.dp)
                         .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
                         .border(1.dp, BrightPurpleBorder.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
                         .padding(14.dp)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    notes.forEach { note ->
-                        Text(
-                            text = "• $note",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp
-                        )
+                    val showVersionSubheaders = versionNotes.size > 1
+                    versionNotes.forEachIndexed { index, versionNote ->
+                        if (index > 0) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                        if (showVersionSubheaders) {
+                            Text(
+                                text = "v${versionNote.version}",
+                                color = MoneyYellow,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+                        versionNote.notes.forEach { note ->
+                            Text(
+                                text = "• $note",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp
+                            )
+                        }
                     }
                 }
 

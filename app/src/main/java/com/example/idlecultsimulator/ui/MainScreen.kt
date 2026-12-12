@@ -86,7 +86,7 @@ fun MainScreen(
     if (showUpdateNotes) {
         UpdateNotesDialog(
             versionName = viewModel.versionName,
-            notes = viewModel.updateNotes,
+            versionNotes = viewModel.updateNotes,
             onDismiss = { viewModel.dismissUpdateNotes() }
         )
     }
