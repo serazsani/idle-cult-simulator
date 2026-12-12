@@ -1,0 +1,425 @@
+package com.example.idlecultsimulator.game
+
+import kotlin.math.pow
+
+/**
+ * Game constants and mathematical scaling formulas for town sizes, worship thresholds,
+ * follower income, preacher requirements, upgrades, and sacrifice rewards.
+ */
+object GameConfig {
+    // Initial Base Parameters
+    const val INITIAL_RESIDENT_COUNT: Long = 50L
+    const val INITIAL_MAX_WORSHIP: Double = 5.0
+    const val INITIAL_WORSHIP_PER_TAP: Double = 1.0
+    const val INITIAL_LANE_CAPACITY: Int = 1
+    const val INITIAL_MULTI_TARGET_COUNT: Int = 1
+
+    // Income & Interval Initial Settings
+    const val INITIAL_FOLLOWER_INTERVAL_SEC: Double = 5.0
+    const val MIN_FOLLOWER_INTERVAL_SEC: Double = 0.5
+
+    const val INITIAL_PREACHER_INTERVAL_SEC: Double = 5.0
+    const val MIN_PREACHER_INTERVAL_SEC: Double = 0.5
+
+    const val INITIAL_INCOME_PER_FOLLOWER: Double = 1.0
+    const val INITIAL_OFFLINE_TIME_CAP_HOURS: Double = 4.0
+    const val MAX_OFFLINE_TIME_CAP_HOURS: Double = 24.0
+
+    // Scaling Multipliers per Level (Rebalanced for satisfying progression)
+    private const val RESIDENT_COUNT_SCALING_FACTOR: Double = 2.0
+    private const val WORSHIP_SCALING_FACTOR: Double = 1.75
+    private const val SACRIFICE_REWARD_SCALING_FACTOR: Double = 1.35
+
+    // Sacrifice Base Yields per Follower
+    private const val BASE_SACRIFICE_MONEY_PER_FOLLOWER: Double = 2.0
+    private const val BASE_SACRIFICE_FAITH_PER_FOLLOWER: Double = 1.0
+
+    /**
+     * Calculates total resident count for a given settlement level.
+     * Level 1 = 50, Level 2 = 100, Level 3 = 200, Level 4 = 400...
+     */
+    fun calculateMaxResidents(settlementLevel: Int): Long {
+        if (settlementLevel <= 1) return INITIAL_RESIDENT_COUNT
+        val exponent = settlementLevel - 1
+        val scaled = INITIAL_RESIDENT_COUNT * RESIDENT_COUNT_SCALING_FACTOR.pow(exponent)
+        return scaled.toLong()
+    }
+
+    /**
+     * Calculates required max worship to convert a resident for a given settlement level.
+     * Level 1 = 5, Level 2 = 8.75, Level 3 = 15.3, Level 4 = 26.8, Level 5 = 46.9...
+     */
+    fun calculateMaxWorship(
+        settlementLevel: Int,
+        worshipReductionPct: Double = 0.0
+    ): Double {
+        val baseForLevel = if (settlementLevel <= 1) {
+            INITIAL_MAX_WORSHIP
+        } else {
+            INITIAL_MAX_WORSHIP * WORSHIP_SCALING_FACTOR.pow((settlementLevel - 1).toDouble())
+        }
+        val finalVal = baseForLevel * (1.0 - worshipReductionPct.coerceAtMost(0.90))
+        return finalVal.coerceAtLeast(1.0)
+    }
+
+    /**
+     * Calculates the chunk Money ($) and Faith (✧) payout when sacrificing a settlement.
+     * Payout = followersCount * baseYield * levelMultiplier * sacrificeUpgradeMultiplier
+     */
+    fun calculateSacrificeReward(
+        followersCount: Long,
+        settlementLevel: Int,
+        sacrificeMultiplierBonus: Double = 1.0
+    ): Pair<Double, Double> {
+        val levelMultiplier = SACRIFICE_REWARD_SCALING_FACTOR.pow((settlementLevel - 1).coerceAtLeast(0))
+        val moneyReward = followersCount * BASE_SACRIFICE_MONEY_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus
+        val faithReward = followersCount * BASE_SACRIFICE_FAITH_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus
+        return Pair(moneyReward, faithReward)
+    }
+
+    /**
+     * Returns default list of Worldly ($), Supernatural (✧), and Eldritch (✦) upgrades.
+     */
+    fun createDefaultUpgrades(): List<Upgrade> {
+        return listOf(
+            // 1. Worldly Upgrades ($)
+            Upgrade(
+                id = "w_tap_power",
+                name = "Our Lord and Savior Cthulhu?",
+                description = "+1.0 Worship added per tap",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.TAP_WORSHIP_POWER,
+                baseCost = 10.0,
+                costMultiplier = 1.30,
+                effectValuePerLevel = 1.0,
+                maxLevel = 500
+            ),
+            Upgrade(
+                id = "w_lane_cap",
+                name = "Patience, please!",
+                description = "+1 Lane queue capacity per lane",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.LANE_CAPACITY,
+                baseCost = 100.0,
+                costMultiplier = 1.60,
+                effectValuePerLevel = 1.0,
+                maxLevel = 1000
+            ),
+            Upgrade(
+                id = "w_faith_yield",
+                name = "Iä! Iä! And so on!",
+                description = "+50% Faith yield generation",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
+                baseCost = 50.0,
+                costMultiplier = 1.50,
+                effectValuePerLevel = 0.50,
+                maxLevel = 200
+            ),
+
+            // 2. Supernatural Upgrades (✧)
+            Upgrade(
+                id = "s_multi_target",
+                name = "Beguile",
+                description = "+1 Target affected per tap/preacher action",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.MULTI_TARGET_PER_TAP,
+                baseCost = 15.0,
+                costMultiplier = 2.50,
+                effectValuePerLevel = 1.0,
+                maxLevel = 50
+            ),
+            Upgrade(
+                id = "s_worship_req",
+                name = "Shaken foundations",
+                description = "-2% Max Worship required per resident",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.WORSHIP_REQUIREMENT_REDUCTION,
+                baseCost = 25.0,
+                costMultiplier = 1.80,
+                effectValuePerLevel = 0.02,
+                maxLevel = 45
+            ),
+            Upgrade(
+                id = "s_money_yield",
+                name = "Deep pockets",
+                description = "+50% Money yield generation",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.MONEY_YIELD_MULTIPLIER,
+                baseCost = 30.0,
+                costMultiplier = 1.50,
+                effectValuePerLevel = 0.50,
+                maxLevel = 200
+            ),
+            Upgrade(
+                id = "s_follower_speed",
+                name = "Spend like there's no tomorrow!",
+                description = "-0.20s Follower income interval",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
+                baseCost = 40.0,
+                costMultiplier = 1.60,
+                effectValuePerLevel = 0.20,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "s_preacher_speed",
+                name = "Better pamphlets",
+                description = "-0.20s Preacher conversion tick interval",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
+                baseCost = 50.0,
+                costMultiplier = 1.60,
+                effectValuePerLevel = 0.20,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "s_sacrifice_yield",
+                name = "Leftovers",
+                description = "+20% Sacrifice reward yield",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
+                baseCost = 100.0,
+                costMultiplier = 1.80,
+                effectValuePerLevel = 0.20,
+                maxLevel = 50
+            ),
+
+            // 3. Eldritch Gifts (✦)
+            Upgrade(
+                id = "e_super_preacher_count",
+                name = "Outsourcing",
+                description = "Unlocks +1 Super Preacher",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.SUPER_PREACHER_COUNT,
+                baseCost = 1.0,
+                costMultiplier = 3.0,
+                effectValuePerLevel = 1.0,
+                maxLevel = 5
+            ),
+            Upgrade(
+                id = "e_super_preacher_lanes",
+                name = "All hail!",
+                description = "+1 Target lane for Super Preachers",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.SUPER_PREACHER_LANES,
+                baseCost = 4.0,
+                costMultiplier = 2.5,
+                effectValuePerLevel = 1.0,
+                maxLevel = 4
+            ),
+            Upgrade(
+                id = "e_super_preacher_bonus",
+                name = "Voluntelling",
+                description = "+1% Super Preacher conversion bonus per normal preacher",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.SUPER_PREACHER_BONUS_PER_NORMAL,
+                baseCost = 2.0,
+                costMultiplier = 2.0,
+                effectValuePerLevel = 0.01,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "e_follower_speed",
+                name = "Go! Go! Go!",
+                description = "-0.25s Follower income interval",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
+                baseCost = 2.0,
+                costMultiplier = 2.2,
+                effectValuePerLevel = 0.25,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "e_preacher_speed",
+                name = "Scripts from Beyond",
+                description = "-0.25s Preacher conversion tick interval",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
+                baseCost = 2.0,
+                costMultiplier = 2.2,
+                effectValuePerLevel = 0.25,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "e_offline_cap",
+                name = "Sleep well",
+                description = "+2.0 Hours max offline progress cap",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.OFFLINE_TIME_CAP_HOURS,
+                baseCost = 1.0,
+                costMultiplier = 2.0,
+                effectValuePerLevel = 2.0,
+                maxLevel = 10
+            ),
+            Upgrade(
+                id = "e_global_multiplier",
+                name = "Ph'nglui mglw'nafh",
+                description = "+50% Global Money & Faith gain multiplier",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER,
+                baseCost = 2.0,
+                costMultiplier = 2.5,
+                effectValuePerLevel = 0.50,
+                maxLevel = 100
+            ),
+            Upgrade(
+                id = "e_worship_power_mult",
+                name = "Dysangelism",
+                description = "Doubles (2x, 4x, 8x...) final worship conversion power",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER,
+                baseCost = 1.0,
+                costMultiplier = 2.0,
+                effectValuePerLevel = 1.0,
+                maxLevel = 20
+            ),
+            Upgrade(
+                id = "e_multi_target_mult",
+                name = "H.P.L. book signing",
+                description = "Doubles (2x, 4x, 8x...) target capacity per tap/action",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.MULTI_TARGET_MULTIPLIER,
+                baseCost = 2.0,
+                costMultiplier = 2.5,
+                effectValuePerLevel = 1.0,
+                maxLevel = 15
+            ),
+            Upgrade(
+                id = "e_lane_cap_mult",
+                name = "Non-Euclidean queueing",
+                description = "Doubles (2x, 4x, 8x...) lane queue capacity per lane",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.LANE_CAPACITY_MULTIPLIER,
+                baseCost = 3.0,
+                costMultiplier = 2.5,
+                effectValuePerLevel = 1.0,
+                maxLevel = 15
+            ),
+            Upgrade(
+                id = "e_unlock_compound",
+                name = "Compound!",
+                description = "Unlocks the Compound tab",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.UNLOCK_COMPOUND,
+                baseCost = 10.0,
+                costMultiplier = 1.0,
+                effectValuePerLevel = 1.0,
+                maxLevel = 1
+            )
+        )
+    }
+
+    /**
+     * Returns default list of Compound items.
+     */
+    fun createDefaultCompoundItems(): List<CompoundItem> {
+        return listOf(
+            CompoundItem(
+                id = "chest",
+                name = "Care Package",
+                description = "Tap to see what's inside!",
+                iconResId = com.example.idlecultsimulator.R.drawable.chest,
+                count = 0,
+                maxCount = Int.MAX_VALUE
+            ),
+            CompoundItem(
+                id = "occult_book",
+                name = "Occult Book",
+                description = "Improves Eldritch Points gain on prestige (+2% per book).",
+                iconResId = com.example.idlecultsimulator.R.drawable.occult_book,
+                count = 0,
+                maxCount = Int.MAX_VALUE
+            ),
+            CompoundItem(
+                id = "fancy_ritual",
+                name = "Fancy Ritual",
+                description = "Reduces Supernatural upgrade costs by 2% multiplicatively.",
+                iconResId = com.example.idlecultsimulator.R.drawable.fancy_ritual,
+                count = 0,
+                maxCount = Int.MAX_VALUE
+            ),
+            CompoundItem(
+                id = "financing",
+                name = "Financing",
+                description = "Reduces Worldly upgrade costs by 2% multiplicatively.",
+                iconResId = com.example.idlecultsimulator.R.drawable.financing,
+                count = 0,
+                maxCount = Int.MAX_VALUE
+            ),
+            CompoundItem(
+                id = "merch",
+                name = "Cult Merch",
+                description = "Improves follower efficiency (-0.01s income interval).",
+                iconResId = com.example.idlecultsimulator.R.drawable.merch,
+                count = 0,
+                maxCount = 20
+            ),
+            CompoundItem(
+                id = "rlyeh_portal",
+                name = "R'lyeh Portal",
+                description = "Allows sacrificed followers to stick around a while longer.",
+                iconResId = com.example.idlecultsimulator.R.drawable.rlyeh_portal,
+                count = 0,
+                maxCount = 25
+            )
+        )
+    }
+
+    /**
+     * Returns default list of Quests.
+     */
+    fun createDefaultQuests(): List<Quest> {
+        return listOf(
+            Quest(
+                id = "q_settlement_level",
+                name = "Sightseeing",
+                type = QuestType.MILESTONE,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_sacrifice",
+                name = "Leave your mark",
+                type = QuestType.ACCUMULATED,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_summon",
+                name = "Acquaintance",
+                type = QuestType.ACCUMULATED,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_preachers",
+                name = "Robe 'n Hood",
+                type = QuestType.MILESTONE,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_conversion_rate",
+                name = "Preach to the choir",
+                type = QuestType.MILESTONE,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_eldritch_points",
+                name = "Gifts from Beyond",
+                type = QuestType.ACCUMULATED,
+                currentLevel = 1,
+                currentProgress = 0.0
+            ),
+            Quest(
+                id = "q_daily_chests",
+                name = "Returning",
+                type = QuestType.ACCUMULATED,
+                currentLevel = 1,
+                currentProgress = 0.0
+            )
+        )
+    }
+}

@@ -1,0 +1,480 @@
+package com.example.idlecultsimulator.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.idlecultsimulator.game.GameState
+import com.example.idlecultsimulator.game.Quest
+import com.example.idlecultsimulator.graphics.TownCanvasView
+import com.example.idlecultsimulator.ui.NumberFormatMode
+import com.example.idlecultsimulator.ui.NumberFormatter
+import com.example.idlecultsimulator.ui.components.MenuBackgroundTile
+import com.example.idlecultsimulator.ui.theme.BrightPurpleBorder
+import com.example.idlecultsimulator.ui.theme.CompoundBlue
+import com.example.idlecultsimulator.ui.theme.DarkBackground
+import com.example.idlecultsimulator.ui.theme.DarkCardBackground
+import com.example.idlecultsimulator.ui.theme.FaithPurple
+import com.example.idlecultsimulator.ui.theme.MoneyYellow
+import java.util.Locale
+
+@Composable
+fun SettlementScreen(
+    gameState: GameState,
+    numberFormatMode: NumberFormatMode,
+    onTapLane: (Int) -> Unit,
+    onSacrifice: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxSize()
+    ) {
+        MenuBackgroundTile()
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Status Info Header Bar inside Settlement view
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .background(DarkBackground.copy(alpha = 0.85f))
+                    .border(1.dp, BrightPurpleBorder, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${gameState.stage.displayName} (Lvl ${gameState.settlementLevel})",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Text(
+                    text = "Preachers: ${gameState.activePreachersCount}/${gameState.unlockedPreachersCount}",
+                    color = FaithPurple,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                val followersText = if (gameState.bonusFollowersCount > 0L) {
+                    "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} (+${NumberFormatter.format(gameState.bonusFollowersCount.toDouble(), numberFormatMode)}) / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
+                } else {
+                    "${NumberFormatter.format(gameState.convertedFollowersCount.toDouble(), numberFormatMode)} / ${NumberFormatter.format(gameState.totalResidentsInSettlement.toDouble(), numberFormatMode)}"
+                }
+                Text(
+                    text = "Followers: $followersText",
+                    color = MoneyYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            }
+
+            // Town Canvas Viewport
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                TownCanvasView(
+                    gameState = gameState,
+                    onTapLane = onTapLane,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Sacrifice Settlement Button (if available)
+            if (gameState.canSacrifice) {
+                Button(
+                    onClick = onSacrifice,
+                    colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .border(2.dp, BrightPurpleBorder, RoundedCornerShape(8.dp))
+                ) {
+                    Text(
+                        text = "SACRIFICE SETTLEMENT (Advance to Lvl ${gameState.settlementLevel + 1})",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+
+            // Two-Tab Panel: Statistics & Quests
+            SettlementPanelCard(
+                gameState = gameState,
+                numberFormatMode = numberFormatMode,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettlementPanelCard(
+    gameState: GameState,
+    numberFormatMode: NumberFormatMode,
+    modifier: Modifier = Modifier
+) {
+    var selectedPanelTab by remember { mutableIntStateOf(0) }
+
+    Column(
+        modifier = modifier
+            .background(DarkBackground.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
+            .border(1.5.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+            .padding(12.dp)
+    ) {
+        // Tab Header Buttons
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Tab 0: Statistics Button
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .background(
+                        if (selectedPanelTab == 0) BrightPurpleBorder else DarkCardBackground,
+                        RoundedCornerShape(6.dp)
+                    )
+                    .border(
+                        1.dp,
+                        if (selectedPanelTab == 0) Color.White else BrightPurpleBorder.copy(alpha = 0.4f),
+                        RoundedCornerShape(6.dp)
+                    )
+                    .clickable { selectedPanelTab = 0 },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.BarChart,
+                        contentDescription = "Statistics",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "STATISTICS",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            // Tab 1: Quests Button
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .background(
+                        if (selectedPanelTab == 1) BrightPurpleBorder else DarkCardBackground,
+                        RoundedCornerShape(6.dp)
+                    )
+                    .border(
+                        1.dp,
+                        if (selectedPanelTab == 1) Color.White else BrightPurpleBorder.copy(alpha = 0.4f),
+                        RoundedCornerShape(6.dp)
+                    )
+                    .clickable { selectedPanelTab = 1 },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "!",
+                        color = MoneyYellow,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 17.sp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "QUESTS",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        // Tab Content
+        if (selectedPanelTab == 0) {
+            SettlementStatisticsContent(
+                gameState = gameState,
+                numberFormatMode = numberFormatMode
+            )
+        } else {
+            QuestsTabContent(
+                gameState = gameState,
+                numberFormatMode = numberFormatMode
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettlementStatisticsContent(
+    gameState: GameState,
+    numberFormatMode: NumberFormatMode
+) {
+    val moneyMultPct = gameState.globalIncomeMultiplier * gameState.moneyYieldMultiplier * 100.0
+    val faithMultPct = gameState.globalIncomeMultiplier * gameState.faithYieldMultiplier * 100.0
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatItem(
+                label = "Conversion Rate",
+                value = "${NumberFormatter.format(gameState.worshipPerTap, numberFormatMode)} worship",
+                valueColor = FaithPurple,
+                modifier = Modifier.weight(1f)
+            )
+            StatItem(
+                label = "Total Lane Queue",
+                value = "${gameState.laneCapacity * 6} (${gameState.laneCapacity}/lane)",
+                valueColor = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatItem(
+                label = "Conversion Target Count",
+                value = "${gameState.multiTargetCount} resident(s)/lane",
+                valueColor = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+            StatItem(
+                label = "Followers This Prestige",
+                value = NumberFormatter.format(gameState.totalRunConvertedResidents.toDouble(), numberFormatMode),
+                valueColor = MoneyYellow,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatItem(
+                label = "Money Multiplier",
+                value = formatMultiplier(moneyMultPct, numberFormatMode),
+                valueColor = MoneyYellow,
+                modifier = Modifier.weight(1f)
+            )
+            StatItem(
+                label = "Faith Multiplier",
+                value = formatMultiplier(faithMultPct, numberFormatMode),
+                valueColor = FaithPurple,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatItem(
+                label = "Follower Interval",
+                value = String.format(Locale.US, "%.2fs", gameState.followerTickIntervalSec),
+                valueColor = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+            StatItem(
+                label = "Preacher Interval",
+                value = String.format(Locale.US, "%.2fs", gameState.preacherTickIntervalSec),
+                valueColor = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuestsTabContent(
+    gameState: GameState,
+    numberFormatMode: NumberFormatMode
+) {
+    if (!gameState.isCompoundUnlocked) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Quests Locked",
+                    color = Color.Gray,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Unlock the Compound in Eldritch Gifts to start earning Care Packages!",
+                    color = Color.LightGray.copy(alpha = 0.7f),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    } else {
+        val sortedQuests = gameState.quests.sortedByDescending { it.completionRatio }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            sortedQuests.forEach { quest ->
+                QuestItemCard(
+                    quest = quest,
+                    numberFormatMode = numberFormatMode
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuestItemCard(
+    quest: Quest,
+    numberFormatMode: NumberFormatMode
+) {
+    val descriptionText = when (quest.id) {
+        "q_settlement_level" -> "Reach Settlement Level ${quest.targetForCurrentLevel.toInt()} for the first time"
+        "q_sacrifice" -> "Sacrifice ${quest.targetForCurrentLevel.toInt()} settlements"
+        "q_summon" -> "Summon the Great One ${quest.targetForCurrentLevel.toInt()} time(s)"
+        "q_preachers" -> "Own ${quest.targetForCurrentLevel.toInt()} preachers at once for the first time"
+        "q_conversion_rate" -> "Reach ${NumberFormatter.format(quest.targetForCurrentLevel, numberFormatMode)} worship/tap conversion rate for the first time"
+        "q_eldritch_points" -> "Obtain ${NumberFormatter.format(quest.targetForCurrentLevel, numberFormatMode)} Eldritch Points"
+        "q_daily_chests" -> "Claim daily chests ${quest.targetForCurrentLevel.toInt()} times"
+        else -> ""
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DarkCardBackground.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${quest.name} (Lvl ${quest.currentLevel})",
+                color = CompoundBlue,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+            Text(
+                text = "${NumberFormatter.format(quest.currentProgress, numberFormatMode)} / ${NumberFormatter.format(quest.targetForCurrentLevel, numberFormatMode)}",
+                color = MoneyYellow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = descriptionText,
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            lineHeight = 14.sp
+        )
+    }
+}
+
+@Composable
+private fun StatItem(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(DarkCardBackground.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = Color.LightGray,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+private fun formatMultiplier(pct: Double, mode: NumberFormatMode): String {
+    return if (pct < 1_000_000.0) {
+        String.format(Locale.US, "%.1f%%", pct)
+    } else {
+        "${NumberFormatter.format(pct, mode)}%"
+    }
+}

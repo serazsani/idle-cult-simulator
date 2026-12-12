@@ -1,0 +1,106 @@
+package com.example.idlecultsimulator.game
+
+import kotlin.math.pow
+
+/**
+ * Immutable snapshot of the entire game state.
+ */
+data class GameState(
+    val settlementLevel: Int = 1,
+    val stage: SettlementStage = SettlementStage.VILLAGE,
+    val money: Double = 0.0,
+    val faith: Double = 0.0,
+    val eldritchPoints: Long = 0L,
+
+    val totalResidentsInSettlement: Long = GameConfig.INITIAL_RESIDENT_COUNT,
+    val unconvertedResidentsCount: Long = GameConfig.INITIAL_RESIDENT_COUNT,
+    val convertedFollowersCount: Long = 0L,
+    val bonusFollowersCount: Long = 0L,
+    val totalRunConvertedResidents: Long = 0L,
+    val totalAllTimeConvertedResidents: Long = 0L,
+
+    val unlockedPreachersCount: Int = 0,
+    val activePreachersCount: Int = 0,
+    val superPreachersCount: Int = 0,
+    val superPreacherLanesCount: Int = 2,
+    val superPreacherBonusPerNormal: Double = 0.0,
+
+    val laneCapacity: Int = GameConfig.INITIAL_LANE_CAPACITY,
+    val multiTargetCount: Int = GameConfig.INITIAL_MULTI_TARGET_COUNT,
+
+    val worshipPerTap: Double = GameConfig.INITIAL_WORSHIP_PER_TAP,
+    val currentMaxWorship: Double = GameConfig.INITIAL_MAX_WORSHIP,
+    val worshipReductionPct: Double = 0.0,
+
+    val followerTickIntervalSec: Double = GameConfig.INITIAL_FOLLOWER_INTERVAL_SEC,
+    val preacherTickIntervalSec: Double = GameConfig.INITIAL_PREACHER_INTERVAL_SEC,
+    val resourcePerFollower: Double = GameConfig.INITIAL_INCOME_PER_FOLLOWER,
+    val moneyYieldMultiplier: Double = 1.0,
+    val faithYieldMultiplier: Double = 1.0,
+    val globalIncomeMultiplier: Double = 1.0,
+    val sacrificeMultiplierBonus: Double = 1.0,
+    val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
+    val isCompoundUnlocked: Boolean = false,
+
+    val followerIncomeProgressSec: Double = 0.0,
+    val preacherIncomeProgressSec: Double = 0.0,
+
+    val lastConvertedLane: Int = -1,
+    val lastConvertedLanes: List<Int> = emptyList(),
+    val conversionEventId: Long = 0L,
+
+    val upgrades: List<Upgrade> = GameConfig.createDefaultUpgrades(),
+    val compoundItems: List<CompoundItem> = GameConfig.createDefaultCompoundItems(),
+    val quests: List<Quest> = GameConfig.createDefaultQuests(),
+    val totalSacrificesCount: Long = 0L,
+    val totalSummonsCount: Long = 0L,
+    val totalEldritchPointsObtained: Long = 0L,
+    val totalDailyChestsClaimed: Long = 0L,
+    val lastDailyRewardClaimedTimestamp: Long = 0L,
+    val activeResidents: List<Resident> = emptyList()
+) {
+    val financingCount: Int
+        get() = compoundItems.find { it.id == "financing" }?.count ?: 0
+
+    val fancyRitualCount: Int
+        get() = compoundItems.find { it.id == "fancy_ritual" }?.count ?: 0
+
+    val occultBookCount: Int
+        get() = compoundItems.find { it.id == "occult_book" }?.count ?: 0
+
+    val merchCount: Int
+        get() = compoundItems.find { it.id == "merch" }?.count ?: 0
+
+    val rlyehPortalCount: Int
+        get() = compoundItems.find { it.id == "rlyeh_portal" }?.count ?: 0
+
+    fun getUpgradeCost(upgrade: Upgrade): Double {
+        val discountMultiplier = when (upgrade.category) {
+            UpgradeCategory.WORLDLY -> 0.98.pow(financingCount.toDouble())
+            UpgradeCategory.SUPERNATURAL -> 0.98.pow(fancyRitualCount.toDouble())
+            UpgradeCategory.ELDRITCH -> 1.0
+        }
+        return upgrade.getCost(discountMultiplier)
+    }
+
+    val totalEffectiveFollowers: Long
+        get() = convertedFollowersCount + bonusFollowersCount
+
+    /**
+     * Sacrifice option becomes available when all residents in the current settlement are converted.
+     */
+    val canSacrifice: Boolean
+        get() = (unconvertedResidentsCount <= 0L) && (convertedFollowersCount > 0L)
+
+    /**
+     * Prestige option ("Summon the Great One") becomes available when total run conversions >= 500.
+     */
+    val canPrestige: Boolean
+        get() = PrestigeSystem.canPerformPrestige(totalRunConvertedResidents)
+
+    /**
+     * Eldritch Points that will be awarded if "Summon the Great One" is performed now.
+     */
+    val pendingEldritchPointsOnPrestige: Long
+        get() = PrestigeSystem.calculateEldritchPoints(totalRunConvertedResidents, occultBookCount)
+}
