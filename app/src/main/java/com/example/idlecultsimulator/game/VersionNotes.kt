@@ -46,7 +46,8 @@ object VersionNotes {
         VersionNote(
             version = "1.05",
             notes = listOf(
-                "Upgrade balance changes"
+                "Upgrade balance changes",
+                "Status bar!"
             )
         )
     )

@@ -60,9 +60,9 @@ fun CompoundItemCard(
                 } else Modifier
             )
     ) {
-        // 1. Background image (compound_item block)
+        // 1. Background image (compound_item_card block)
         Image(
-            painter = painterResource(id = R.drawable.compound_item),
+            painter = painterResource(id = R.drawable.compound_item_card),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier

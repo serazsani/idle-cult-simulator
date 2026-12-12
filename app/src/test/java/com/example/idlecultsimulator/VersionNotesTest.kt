@@ -23,7 +23,7 @@ class VersionNotesTest {
         val notes = VersionNotes.getNotesSince("1.03", "1.04")
         assertEquals(1, notes.size)
         assertEquals("1.04", notes[0].version)
-        assertEquals(listOf("Achievements are here"), notes[0].notes)
+        assertEquals(listOf("Achievements are here!", "Version upgrade notes enhancement"), notes[0].notes)
     }
 
     @Test

@@ -634,7 +634,7 @@ class GameEngine(
 
     /**
      * Consumes 1 Care Package (chest).
-     * Has a 2% chance to award 2 new Care Packages, otherwise awards +1 to a random eligible non-chest item.
+     * Has a 2% chance to award 25 new Care Packages, otherwise awards +1 to a random eligible non-chest item.
      * Returns the item awarded, or null if chest cannot be opened.
      */
     fun openChest(): CompoundItem? {
@@ -649,8 +649,8 @@ class GameEngine(
         val awardedItem: CompoundItem
         val isJackpot = Random.nextDouble() < 0.02
         if (isJackpot) {
-            chestItem.count += 2
-            awardedItem = chestItem.copy(count = 2)
+            chestItem.count += 25
+            awardedItem = chestItem.copy(count = 25)
         } else {
             val eligibleItems = items.filter { it.id != "chest" && !it.isMaxed }
             if (eligibleItems.isNotEmpty()) {

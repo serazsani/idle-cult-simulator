@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.idlecultsimulator.R
+import com.example.idlecultsimulator.ui.components.CarePackageRewardDialog
+import com.example.idlecultsimulator.ui.components.CultStatusBar
 import com.example.idlecultsimulator.ui.components.CurrencyBar
 import com.example.idlecultsimulator.ui.components.DailyRewardDialog
 import com.example.idlecultsimulator.ui.components.OfflineProgressDialog
@@ -119,15 +122,26 @@ fun MainScreen(
 
     Scaffold(
         topBar = {
-            CurrencyBar(
-                money = gameState.money,
-                faith = gameState.faith,
-                eldritchPoints = gameState.eldritchPoints,
-                numberFormatMode = numberFormatMode,
+            Column(
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkBackground)
                     .statusBarsPadding()
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            )
+            ) {
+                CultStatusBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+                CurrencyBar(
+                    money = gameState.money,
+                    faith = gameState.faith,
+                    eldritchPoints = gameState.eldritchPoints,
+                    numberFormatMode = numberFormatMode,
+                    modifier = Modifier
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
         },
         bottomBar = {
             NavigationBar(
