@@ -623,6 +623,11 @@ class GameEngine(
         }
 
         upgrade.buyNextLevel()
+        if (upgrade.category == UpgradeCategory.WORLDLY) {
+            val updatedState = _gameState.value
+            val newMax = maxOf(updatedState.maxWorldlyUpgradeCostPaid, cost)
+            _gameState.value = updatedState.copy(maxWorldlyUpgradeCostPaid = newMax)
+        }
         recalculateUpgradeEffects()
         return true
     }
@@ -755,6 +760,8 @@ class GameEngine(
         )
         val newResidentsPool = syncActiveResidentsPool(emptyList(), newLaneCounts, level1MaxWorship)
 
+        val newMaxRunFollowersAtSummon = maxOf(currentState.maxRunFollowersAtSummon, currentState.totalRunConvertedResidents)
+
         _gameState.value = GameState(
             settlementLevel = 1,
             stage = SettlementStage.VILLAGE,
@@ -773,6 +780,9 @@ class GameEngine(
             upgrades = currentState.upgrades,
             compoundItems = currentState.compoundItems,
             quests = currentState.quests,
+            achievements = currentState.achievements,
+            maxWorldlyUpgradeCostPaid = currentState.maxWorldlyUpgradeCostPaid,
+            maxRunFollowersAtSummon = newMaxRunFollowersAtSummon,
             totalSacrificesCount = currentState.totalSacrificesCount,
             totalSummonsCount = newTotalSummons,
             totalEldritchPointsObtained = newTotalEldritchObtained,
@@ -783,6 +793,7 @@ class GameEngine(
         )
 
         recalculateUpgradeEffects()
+        evaluateAchievements()
         return true
     }
 
@@ -1093,6 +1104,57 @@ class GameEngine(
     }
 
     /**
+     * Evaluates achievement progress (runs even if Compound is not unlocked yet).
+     * Awards Care Packages and returns Toast notifications.
+     */
+    fun evaluateAchievements(): List<String> {
+        val currentState = _gameState.value
+        val completedToasts = mutableListOf<String>()
+        val updatedAchievements = currentState.achievements.map { it.copy() }
+        var chestAwardedCount = 0
+
+        for (achievement in updatedAchievements) {
+            if (achievement.isUnlocked) continue
+
+            val shouldUnlock = when (achievement.id) {
+                "a_baby_steps" -> currentState.totalAllTimeConvertedResidents >= 1L
+                "a_big_spender" -> currentState.maxWorldlyUpgradeCostPaid > 1_000_000.0
+                "a_billionaire" -> currentState.maxWorldlyUpgradeCostPaid > 1_000_000_000.0
+                "a_my_evil_lair" -> currentState.isCompoundUnlocked
+                "a_teleconversion" -> currentState.multiTargetCount >= 30
+                "a_brunch_time" -> currentState.maxRunFollowersAtSummon >= 1_000_000L
+                "a_world_is_mine" -> currentState.maxRunFollowersAtSummon >= 8_000_000_000L
+                "a_threes_a_crowd" -> currentState.superPreachersCount >= 3
+                else -> false
+            }
+
+            if (shouldUnlock) {
+                achievement.isUnlocked = true
+                achievement.unlockedTimestamp = System.currentTimeMillis()
+                chestAwardedCount += achievement.rewardChests
+                val chestText = if (achievement.rewardChests > 1) "${achievement.rewardChests} Care Packages" else "1 Care Package"
+                completedToasts.add("Achievement Unlocked: ${achievement.name}! (+$chestText)")
+            }
+        }
+
+        val itemsChanged = updatedAchievements != currentState.achievements || chestAwardedCount > 0
+        if (itemsChanged) {
+            val updatedItems = currentState.compoundItems.map { it.copy() }
+            val chestItem = updatedItems.find { it.id == "chest" }
+            if (chestItem != null && chestAwardedCount > 0) {
+                chestItem.count += chestAwardedCount
+            }
+
+            _gameState.value = currentState.copy(
+                achievements = updatedAchievements,
+                compoundItems = updatedItems
+            )
+        }
+
+        return completedToasts
+    }
+
+    /**
      * Loads a saved state into the engine and recalculates upgrade effects.
      */
     fun loadState(loaded: GameSaveManager.LoadedData) {
@@ -1123,6 +1185,9 @@ class GameEngine(
             upgrades = loaded.upgrades,
             compoundItems = loaded.compoundItems,
             quests = loaded.quests,
+            achievements = loaded.achievements,
+            maxWorldlyUpgradeCostPaid = loaded.maxWorldlyUpgradeCostPaid,
+            maxRunFollowersAtSummon = loaded.maxRunFollowersAtSummon,
             totalSacrificesCount = loaded.totalSacrifices,
             totalSummonsCount = loaded.totalSummons,
             totalEldritchPointsObtained = loaded.totalEldritchObtained,
@@ -1132,6 +1197,7 @@ class GameEngine(
         )
 
         recalculateUpgradeEffects()
+        evaluateAchievements()
     }
 
     private fun generateResidentsPoolForRestoredState(

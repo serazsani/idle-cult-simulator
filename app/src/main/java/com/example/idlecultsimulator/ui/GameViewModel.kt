@@ -50,8 +50,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     val updateNotes: List<String> = listOf(
-        "Fixed incorrect lane conversions",
-        "Added item popups"
+        "Acshievements are here"
     )
 
     private var hasPendingDailyReward = false
@@ -253,6 +252,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 upgrades = com.example.idlecultsimulator.game.GameConfig.createDefaultUpgrades(),
                 compoundItems = com.example.idlecultsimulator.game.GameConfig.createDefaultCompoundItems(),
                 quests = com.example.idlecultsimulator.game.GameConfig.createDefaultQuests(),
+                achievements = com.example.idlecultsimulator.game.GameConfig.createDefaultAchievements(),
+                maxWorldlyUpgradeCostPaid = 0.0,
+                maxRunFollowersAtSummon = 0L,
                 totalSacrifices = 0L,
                 totalSummons = 0L,
                 totalEldritchObtained = 0L,
@@ -268,8 +270,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun evaluateQuestsAndShowToasts() {
-        val toasts = engine.evaluateQuests()
-        toasts.forEach { msg ->
+        val questToasts = engine.evaluateQuests()
+        val achievementToasts = engine.evaluateAchievements()
+        (questToasts + achievementToasts).forEach { msg ->
             android.widget.Toast.makeText(getApplication(), msg, android.widget.Toast.LENGTH_SHORT).show()
         }
     }

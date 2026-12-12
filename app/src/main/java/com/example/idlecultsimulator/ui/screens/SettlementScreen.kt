@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.idlecultsimulator.game.Achievement
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.Quest
 import com.example.idlecultsimulator.graphics.TownCanvasView
@@ -48,8 +49,8 @@ import com.example.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.example.idlecultsimulator.ui.theme.CompoundBlue
 import com.example.idlecultsimulator.ui.theme.DarkBackground
 import com.example.idlecultsimulator.ui.theme.DarkCardBackground
-import com.example.idlecultsimulator.ui.theme.FaithPurple
 import com.example.idlecultsimulator.ui.theme.MoneyYellow
+import com.example.idlecultsimulator.ui.theme.FaithPurple
 import java.util.Locale
 
 @Composable
@@ -402,36 +403,40 @@ private fun QuestsTabContent(
     gameState: GameState,
     numberFormatMode: NumberFormatMode
 ) {
-    if (!gameState.isCompoundUnlocked) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Quests Locked",
-                    color = Color.Gray,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Unlock the Compound in Eldritch Gifts to start earning Care Packages!",
-                    color = Color.LightGray.copy(alpha = 0.7f),
-                    fontSize = 12.sp
-                )
-            }
-        }
-    } else {
-        val sortedQuests = gameState.quests.sortedByDescending { it.completionRatio }
+    val unlockedAchievements = gameState.achievements
+        .filter { it.isUnlocked }
+        .sortedByDescending { it.unlockedTimestamp }
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!gameState.isCompoundUnlocked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Quests Locked",
+                        color = Color.Gray,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Unlock the Compound in Eldritch Gifts to start earning Care Packages!",
+                        color = Color.LightGray.copy(alpha = 0.7f),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        } else {
+            val sortedQuests = gameState.quests.sortedByDescending { it.completionRatio }
+
             sortedQuests.forEach { quest ->
                 QuestItemCard(
                     quest = quest,
@@ -439,6 +444,62 @@ private fun QuestsTabContent(
                 )
             }
         }
+
+        if (unlockedAchievements.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Achievements",
+                color = MoneyYellow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
+
+            unlockedAchievements.forEach { achievement ->
+                AchievementItemCard(
+                    achievement = achievement
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AchievementItemCard(
+    achievement: Achievement
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DarkCardBackground.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+            .border(1.dp, MoneyYellow.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "✓ ${achievement.name}",
+                color = MoneyYellow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+            Text(
+                text = "+${achievement.rewardChests} Care Package${if (achievement.rewardChests > 1) "s" else ""}",
+                color = CompoundBlue,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+        }
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = achievement.description,
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            lineHeight = 14.sp
+        )
     }
 }
 

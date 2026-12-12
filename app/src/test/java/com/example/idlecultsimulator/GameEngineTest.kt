@@ -6,6 +6,7 @@ import com.example.idlecultsimulator.game.OfflineProgressCalculator
 import com.example.idlecultsimulator.game.PrestigeSystem
 import com.example.idlecultsimulator.game.Resident
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -1142,6 +1143,101 @@ class GameEngineTest {
         assertEquals(980L, updatedState.unconvertedResidentsCount)
         // Replenishment tick (1.0s >= 0.5s) refilled lane 0 to capacity 20 from remaining 980 unconverted settlement residents
         assertEquals(20L, updatedState.laneResidentsCount[0])
+    }
+
+    @Test
+    fun testAchievementsBabyStepsAndMyEvilLair() {
+        val engine = GameEngine()
+        val initialChests = engine.gameState.value.compoundItems.find { it.id == "chest" }?.count ?: 0
+        assertEquals(0, initialChests)
+        assertFalse(engine.gameState.value.isCompoundUnlocked)
+
+        // 1. Convert first resident -> triggers "Baby Steps" (+1 chest even when compound locked)
+        engine.tapLane(0)
+        engine.tapLane(0)
+        engine.tapLane(0)
+        engine.tapLane(0)
+        engine.tapLane(0)
+
+        val babyStepsToasts = engine.evaluateAchievements()
+        assertTrue(babyStepsToasts.any { it.contains("Baby Steps") })
+        val babyStepsAch = engine.gameState.value.achievements.find { it.id == "a_baby_steps" }!!
+        assertTrue(babyStepsAch.isUnlocked)
+        val chestsAfterBabySteps = engine.gameState.value.compoundItems.find { it.id == "chest" }?.count ?: 0
+        assertEquals(1, chestsAfterBabySteps)
+
+        // 2. Unlock Compound -> triggers "My evil lair" (+1 chest)
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 10L))
+        engine.buyUpgrade("e_unlock_compound")
+        val lairToasts = engine.evaluateAchievements()
+        assertTrue(lairToasts.any { it.contains("My evil lair") })
+        val lairAch = engine.gameState.value.achievements.find { it.id == "a_my_evil_lair" }!!
+        assertTrue(lairAch.isUnlocked)
+        val chestsAfterLair = engine.gameState.value.compoundItems.find { it.id == "chest" }?.count ?: 0
+        assertEquals(2, chestsAfterLair)
+    }
+
+    @Test
+    fun testAchievementsBigSpenderAndBillionaire() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            money = 2_000_000_000.0,
+            maxWorldlyUpgradeCostPaid = 2_000_000.0
+        ))
+
+        var toasts = engine.evaluateAchievements()
+        assertTrue(toasts.any { it.contains("Big spender") })
+        assertFalse(toasts.any { it.contains("Billionaire") })
+
+        val bigSpenderAch = engine.gameState.value.achievements.find { it.id == "a_big_spender" }!!
+        assertTrue(bigSpenderAch.isUnlocked)
+
+        setGameState(engine, engine.gameState.value.copy(
+            maxWorldlyUpgradeCostPaid = 1_500_000_000.0
+        ))
+
+        toasts = engine.evaluateAchievements()
+        assertTrue(toasts.any { it.contains("Billionaire") })
+        val billionaireAch = engine.gameState.value.achievements.find { it.id == "a_billionaire" }!!
+        assertTrue(billionaireAch.isUnlocked)
+    }
+
+    @Test
+    fun testAchievementsTeleconversionAndThreesACrowd() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            multiTargetCount = 30,
+            superPreachersCount = 3
+        ))
+
+        val toasts = engine.evaluateAchievements()
+        assertTrue(toasts.any { it.contains("Teleconversion") })
+        assertTrue(toasts.any { it.contains("Three's a crowd") })
+
+        val teleAch = engine.gameState.value.achievements.find { it.id == "a_teleconversion" }!!
+        val crowdAch = engine.gameState.value.achievements.find { it.id == "a_threes_a_crowd" }!!
+        assertTrue(teleAch.isUnlocked)
+        assertTrue(crowdAch.isUnlocked)
+        assertEquals(3, teleAch.rewardChests)
+        assertEquals(3, crowdAch.rewardChests)
+    }
+
+    @Test
+    fun testAchievementsBrunchTimeAndTheWorldIsMineOnPrestige() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            totalRunConvertedResidents = 8_500_000_000L
+        ))
+
+        assertTrue(engine.gameState.value.canPrestige)
+        engine.summonGreatOnePrestige()
+
+        val achievements = engine.gameState.value.achievements
+        val brunchAch = achievements.find { it.id == "a_brunch_time" }!!
+        val worldAch = achievements.find { it.id == "a_world_is_mine" }!!
+
+        assertTrue(brunchAch.isUnlocked)
+        assertTrue(worldAch.isUnlocked)
     }
 }
 

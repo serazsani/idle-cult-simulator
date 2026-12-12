@@ -3,6 +3,7 @@ package com.example.idlecultsimulator.game
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import kotlin.math.pow
 
 class GameSaveManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("idle_cult_save", Context.MODE_PRIVATE)
@@ -26,6 +27,10 @@ class GameSaveManager(context: Context) {
         private const val KEY_ITEM_PREFIX = "item_count_"
         private const val KEY_QUEST_LEVEL_PREFIX = "quest_level_"
         private const val KEY_QUEST_PROGRESS_PREFIX = "quest_progress_"
+        private const val KEY_ACHIEVEMENT_UNLOCKED_PREFIX = "achievement_unlocked_"
+        private const val KEY_ACHIEVEMENT_TIMESTAMP_PREFIX = "achievement_timestamp_"
+        private const val KEY_MAX_WORLDLY_UPGRADE_COST = "max_worldly_upgrade_cost"
+        private const val KEY_MAX_RUN_FOLLOWERS_AT_SUMMON = "max_run_followers_at_summon"
         private const val KEY_TOTAL_SACRIFICES = "total_sacrifices"
         private const val KEY_TOTAL_SUMMONS = "total_summons"
         private const val KEY_TOTAL_ELDRITCH_OBTAINED = "total_eldritch_obtained"
@@ -104,6 +109,12 @@ class GameSaveManager(context: Context) {
                 putString("$KEY_QUEST_PROGRESS_PREFIX${quest.id}", quest.currentProgress.toString())
             }
 
+            state.achievements.forEach { achievement ->
+                putBoolean("$KEY_ACHIEVEMENT_UNLOCKED_PREFIX${achievement.id}", achievement.isUnlocked)
+                putLong("$KEY_ACHIEVEMENT_TIMESTAMP_PREFIX${achievement.id}", achievement.unlockedTimestamp)
+            }
+            putString(KEY_MAX_WORLDLY_UPGRADE_COST, state.maxWorldlyUpgradeCostPaid.toString())
+            putLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, state.maxRunFollowersAtSummon)
         }
     }
 
@@ -134,6 +145,9 @@ class GameSaveManager(context: Context) {
         val totalDailyChestsClaimed = prefs.getLong(KEY_TOTAL_DAILY_CHESTS_CLAIMED, 0L)
         val lastDailyRewardClaimed = prefs.getLong(KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP, 0L)
 
+        val savedMaxWorldlyCost = prefs.getString(KEY_MAX_WORLDLY_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
+        val savedMaxRunFollowersAtSummon = prefs.getLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, 0L)
+
         val defaultUpgrades = GameConfig.createDefaultUpgrades()
         defaultUpgrades.forEach { upgrade ->
             val savedLevel = prefs.getInt("$KEY_UPGRADE_PREFIX${upgrade.id}", 0)
@@ -154,6 +168,28 @@ class GameSaveManager(context: Context) {
             quest.currentProgress = savedProgress
         }
 
+        val defaultAchievements = GameConfig.createDefaultAchievements()
+        defaultAchievements.forEach { achievement ->
+            val unlocked = prefs.getBoolean("$KEY_ACHIEVEMENT_UNLOCKED_PREFIX${achievement.id}", false)
+            val timestamp = prefs.getLong("$KEY_ACHIEVEMENT_TIMESTAMP_PREFIX${achievement.id}", 0L)
+            achievement.isUnlocked = unlocked
+            achievement.unlockedTimestamp = timestamp
+        }
+
+        var calculatedMaxWorldlyCost = savedMaxWorldlyCost
+        if (calculatedMaxWorldlyCost == 0.0) {
+            val financingCount = defaultItems.find { it.id == "financing" }?.count ?: 0
+            val discountMultiplier = 0.98.pow(financingCount.toDouble())
+            defaultUpgrades.filter { it.category == UpgradeCategory.WORLDLY && it.currentLevel > 0 }.forEach { up ->
+                for (lvl in 1..up.currentLevel) {
+                    val cost = up.baseCost * up.costMultiplier.pow((lvl - 1).toDouble()) * discountMultiplier
+                    if (cost > calculatedMaxWorldlyCost) {
+                        calculatedMaxWorldlyCost = cost
+                    }
+                }
+            }
+        }
+
         return LoadedData(
             settlementLevel = level,
             money = money,
@@ -169,6 +205,9 @@ class GameSaveManager(context: Context) {
             upgrades = defaultUpgrades,
             compoundItems = defaultItems,
             quests = defaultQuests,
+            achievements = defaultAchievements,
+            maxWorldlyUpgradeCostPaid = calculatedMaxWorldlyCost,
+            maxRunFollowersAtSummon = savedMaxRunFollowersAtSummon,
             totalSacrifices = totalSacrifices,
             totalSummons = totalSummons,
             totalEldritchObtained = totalEldritchObtained,
@@ -205,6 +244,9 @@ class GameSaveManager(context: Context) {
         val upgrades: List<Upgrade>,
         val compoundItems: List<CompoundItem>,
         val quests: List<Quest>,
+        val achievements: List<Achievement>,
+        val maxWorldlyUpgradeCostPaid: Double,
+        val maxRunFollowersAtSummon: Long,
         val totalSacrifices: Long,
         val totalSummons: Long,
         val totalEldritchObtained: Long,

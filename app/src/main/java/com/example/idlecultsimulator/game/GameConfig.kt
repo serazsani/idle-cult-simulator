@@ -321,8 +321,8 @@ object GameConfig {
             ),
             Upgrade(
                 id = "e_unlock_compound",
-                name = "Compound!",
-                description = "Unlocks the Compound tab",
+                name = "Compound! Interested?",
+                description = "Unlocks the Compound tab and Quests",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.UNLOCK_COMPOUND,
                 baseCost = 1.0,
@@ -442,6 +442,62 @@ object GameConfig {
                 type = QuestType.ACCUMULATED,
                 currentLevel = 1,
                 currentProgress = 0.0
+            )
+        )
+    }
+
+    /**
+     * Returns default list of Achievements.
+     */
+    fun createDefaultAchievements(): List<Achievement> {
+        return listOf(
+            Achievement(
+                id = "a_baby_steps",
+                name = "Baby Steps",
+                description = "Convert your first resident",
+                rewardChests = 1
+            ),
+            Achievement(
+                id = "a_big_spender",
+                name = "Big spender",
+                description = "Buy a Worldly upgrade for more than $1,000,000",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_billionaire",
+                name = "Billionaire",
+                description = "Buy a Worldly upgrade for more than $1,000,000,000",
+                rewardChests = 5
+            ),
+            Achievement(
+                id = "a_my_evil_lair",
+                name = "My evil lair",
+                description = "Unlock the Compound",
+                rewardChests = 1
+            ),
+            Achievement(
+                id = "a_teleconversion",
+                name = "Teleconversion",
+                description = "Reach a conversion target count of 30",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_brunch_time",
+                name = "Brunch time",
+                description = "Summon the Great One with at least 1,000,000 total followers in a single run",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_world_is_mine",
+                name = "The world is mine",
+                description = "Summon the Great One with at least 8,000,000,000 total followers in a single run",
+                rewardChests = 10
+            ),
+            Achievement(
+                id = "a_threes_a_crowd",
+                name = "Three's a crowd",
+                description = "Have 3 Super Preachers",
+                rewardChests = 3
             )
         )
     }
