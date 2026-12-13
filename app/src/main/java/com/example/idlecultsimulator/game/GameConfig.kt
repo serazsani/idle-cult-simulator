@@ -151,7 +151,7 @@ object GameConfig {
                 maxLevel = 500
             ),
             Upgrade(
-                id = "s_preacher_speed",
+                id = "w_preacher_speed",
                 name = "Better pamphlets",
                 description = "-0.10s Preacher conversion tick interval",
                 category = UpgradeCategory.WORLDLY,
