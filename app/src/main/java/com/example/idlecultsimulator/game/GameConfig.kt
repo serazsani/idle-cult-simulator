@@ -167,7 +167,7 @@ object GameConfig {
             // 2. Supernatural Upgrades (✧)
             Upgrade(
                 id = "s_multi_target",
-                name = "Beguile",
+                name = "Sweet talking",
                 description = "+1 Target affected per tap/preacher action",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.MULTI_TARGET_PER_TAP,
@@ -308,6 +308,17 @@ object GameConfig {
                 baseCost = 2.0,
                 costMultiplier = 2.5,
                 effectValuePerLevel = 1.00,
+                maxLevel = 100
+            ),
+            Upgrade(
+                id = "e_global_sacrifice_multiplier",
+                name = "Non-empty promises",
+                description = "+50% Sacrifice yield multiplier",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
+                baseCost = 2.0,
+                costMultiplier = 2.5,
+                effectValuePerLevel = 0.50,
                 maxLevel = 100
             ),
             Upgrade(
