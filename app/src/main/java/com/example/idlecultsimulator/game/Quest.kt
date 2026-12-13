@@ -19,11 +19,11 @@ data class Quest(
 ) {
     fun getTargetForLevel(level: Int = currentLevel): Double {
         return when (id) {
-            "q_settlement_level" -> (4 + 3 * (level - 1)).toDouble()
-            "q_sacrifice" -> 5.0 * 5.0.pow((level - 1).toDouble())
+            "q_settlement_level" -> (6 + 5 * (level - 1)).toDouble()
+            "q_sacrifice" -> (5*(level*(level+1)/2)).toDouble()
             "q_summon" -> if (level <= 1) 1.0 else (5 * (level - 1)).toDouble()
             "q_preachers" -> if (level <= 1) 1.0 else (3 * (level - 1)).toDouble()
-            "q_conversion_rate" -> if (level <= 1) 25.0 else (50 * (level - 1)).toDouble()
+            "q_conversion_rate" -> (25*(level*(level+1)/2)).toDouble()
             "q_eldritch_points" -> 10.0 * 5.0.pow((level - 1).toDouble())
             "q_daily_chests" -> (5 * level).toDouble()
             else -> 100.0

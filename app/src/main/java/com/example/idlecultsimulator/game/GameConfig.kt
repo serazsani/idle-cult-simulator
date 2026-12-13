@@ -38,20 +38,20 @@ object GameConfig {
 
     /**
      * Returns the resident scaling factor step for moving into a given level.
-     * Level 1-5 = 2.0, Level 6-10 = 2.1, Level 11-15 = 2.2, Level 16-20 = 2.3, etc.
+     * Level 1-5 = 2.0, Level 6-10 = 2.25, Level 11-15 = 2.5, Level 16-20 = 2.75, etc.
      */
     private fun getResidentScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
-        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.10)
+        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.25)
     }
 
     /**
      * Returns the worship scaling factor step for moving into a given level.
-     * Level 1-5 = 1.75, Level 6-10 = 1.80, Level 11-15 = 1.85, Level 16-20 = 1.90, etc.
+     * Level 1-5 = 1.75, Level 6-10 = 1.85, Level 11-15 = 1.95, Level 16-20 = 2.05, etc.
      */
     private fun getWorshipScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
-        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.05)
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.1)
     }
 
     /**
@@ -240,7 +240,7 @@ object GameConfig {
                 baseCost = 2.0,
                 costMultiplier = 2.0,
                 effectValuePerLevel = 0.01,
-                maxLevel = 10
+                maxLevel = 25
             ),
             Upgrade(
                 id = "e_follower_speed",
@@ -278,12 +278,12 @@ object GameConfig {
             Upgrade(
                 id = "e_global_multiplier",
                 name = "Ph'nglui mglw'nafh",
-                description = "+50% Global Money & Faith gain multiplier",
+                description = "+100% Global Money & Faith gain multiplier",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER,
                 baseCost = 2.0,
                 costMultiplier = 2.5,
-                effectValuePerLevel = 0.50,
+                effectValuePerLevel = 1.00,
                 maxLevel = 100
             ),
             Upgrade(
@@ -295,7 +295,7 @@ object GameConfig {
                 baseCost = 1.0,
                 costMultiplier = 2.5,
                 effectValuePerLevel = 1.0,
-                maxLevel = 20
+                maxLevel = 200
             ),
             Upgrade(
                 id = "e_multi_target_mult",
@@ -303,10 +303,10 @@ object GameConfig {
                 description = "Doubles conversion target number",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.MULTI_TARGET_MULTIPLIER,
-                baseCost = 2.0,
+                baseCost = 3.0,
                 costMultiplier = 3.0,
                 effectValuePerLevel = 1.0,
-                maxLevel = 15
+                maxLevel = 200
             ),
             Upgrade(
                 id = "e_lane_cap_mult",
@@ -314,10 +314,10 @@ object GameConfig {
                 description = "Doubles lane queue capacity per lane",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.LANE_CAPACITY_MULTIPLIER,
-                baseCost = 3.0,
+                baseCost = 2.0,
                 costMultiplier = 3.0,
                 effectValuePerLevel = 1.0,
-                maxLevel = 15
+                maxLevel = 200
             ),
             Upgrade(
                 id = "e_unlock_compound",

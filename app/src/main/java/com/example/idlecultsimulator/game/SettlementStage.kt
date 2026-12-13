@@ -7,7 +7,7 @@ enum class SettlementStage(val backdropAssetKey: String, val displayName: String
     VILLAGE("village", "Village"),
     TOWN("town", "Town"),
     CITY("city", "City"),
-    METROPOLIS("metropolis", "Metropolis"),
+    METROPOLIS("metropolis", "Metro"),
     COUNTRY("country", "Country"),
     CONTINENT("continent", "Continent"),
     PLANET("planet", "Planet");
@@ -19,12 +19,12 @@ enum class SettlementStage(val backdropAssetKey: String, val displayName: String
          */
         fun fromLevel(level: Int): SettlementStage {
             return when {
-                level <= 3 -> VILLAGE
-                level <= 6 -> TOWN
-                level <= 9 -> CITY
-                level <= 12 -> METROPOLIS
-                level <= 15 -> COUNTRY
-                level <= 18 -> CONTINENT
+                level <= 5 -> VILLAGE
+                level <= 10 -> TOWN
+                level <= 15 -> CITY
+                level <= 20 -> METROPOLIS
+                level <= 25 -> COUNTRY
+                level <= 30 -> CONTINENT
                 else -> PLANET
             }
         }

@@ -49,6 +49,13 @@ object VersionNotes {
                 "Upgrade balance changes",
                 "Status bar!"
             )
+        ),
+        VersionNote(
+            version = "1.06",
+            notes = listOf(
+                "Updated settlement scaling",
+                "Quests balancing"
+            )
         )
     )
 
