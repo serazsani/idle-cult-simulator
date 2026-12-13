@@ -819,9 +819,13 @@ class GameEngine(
         val result = OfflineProgressCalculator.calculateOfflineProgress(
             offlineDurationSec = offlineDurationSec,
             maxOfflineHours = currentState.maxOfflineHours,
-            initialFollowers = currentState.totalEffectiveFollowers,
+            initialConvertedFollowers = currentState.convertedFollowersCount,
+            bonusFollowersCount = currentState.bonusFollowersCount,
             totalSettlementResidents = currentState.totalResidentsInSettlement,
             activePreachers = currentState.activePreachersCount,
+            superPreachersCount = currentState.superPreachersCount,
+            superPreacherLanesCount = currentState.superPreacherLanesCount,
+            superPreacherBonusPerNormal = currentState.superPreacherBonusPerNormal,
             preacherIntervalSec = currentState.preacherTickIntervalSec,
             worshipPerTap = currentState.worshipPerTap,
             maxWorship = currentState.currentMaxWorship,
@@ -829,7 +833,9 @@ class GameEngine(
             incomePerFollower = currentState.resourcePerFollower,
             moneyMultiplier = currentState.finalMoneyMultiplier,
             faithMultiplier = currentState.finalFaithMultiplier,
-            targetsPerAction = currentState.multiTargetCount
+            targetsPerAction = currentState.multiTargetCount,
+            initialFollowerProgressSec = currentState.followerIncomeProgressSec,
+            initialPreacherProgressSec = currentState.preacherIncomeProgressSec
         )
 
         if (result.simulatedTimeSec <= 0.0) return
@@ -890,6 +896,8 @@ class GameEngine(
             totalRunConvertedResidents = newRunConverted,
             totalAllTimeConvertedResidents = newAllTimeConverted,
             activePreachersCount = newActivePreachers,
+            followerIncomeProgressSec = result.followerProgressSec,
+            preacherIncomeProgressSec = result.preacherProgressSec,
             hasConvertedEntireSettlementInOneGo = convertedEntireSettlementInOneGo,
             laneResidentsCount = replenishedLaneCounts,
             activeResidents = syncedActiveResidents

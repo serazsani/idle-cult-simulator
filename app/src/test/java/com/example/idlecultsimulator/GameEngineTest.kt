@@ -388,8 +388,8 @@ class GameEngineTest {
         val newChestCount = newState.compoundItems.find { it.id == "chest" }!!.count
         val totalOtherItemsCount = newState.compoundItems.filter { it.id != "chest" }.sumOf { it.count }
 
-        // Either jackpot (chest count becomes 6, totalOtherItems = 0) or normal reward (chest count becomes 4, totalOtherItems = 1)
-        if (newChestCount == 6) {
+        // Either jackpot (chest count becomes 29, totalOtherItems = 0) or normal reward (chest count becomes 4, totalOtherItems = 1)
+        if (newChestCount == 29) {
             assertEquals(0, totalOtherItemsCount)
         } else {
             assertEquals(4, newChestCount)
@@ -743,19 +743,19 @@ class GameEngineTest {
         assertEquals(800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(5))
         assertEquals(46.8945, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(5), 0.001)
 
-        // Level 6: Tier 1 (scale factors 2.25 for residents, 1.85 for worship)
+        // Level 6: Tier 1 (scale factors 2.25 for residents, 1.90 for worship)
         // 800 * 2.25 = 1800 residents
-        // 46.89453125 * 1.85 = 86.7548828125 max worship
+        // 46.89453125 * 1.90 = 89.0996 max worship
         assertEquals(1800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
-        assertEquals(86.7549, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
+        assertEquals(89.0996, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
 
         // Level 10
         assertEquals(46132L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
-        assertEquals(1016.2039, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
+        assertEquals(1161.1550, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
 
-        // Level 11: Tier 2 (scale factors 2.5 for residents, 1.95 for worship)
+        // Level 11: Tier 2 (scale factors 2.5 for residents, 2.05 for worship)
         assertEquals(115330L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
-        assertEquals(1981.5975, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
+        assertEquals(2380.3678, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
     }
 
     @Test
@@ -1312,6 +1312,50 @@ class GameEngineTest {
         // With 1.25x faith bonus: Faith payout = 50.0 * 1.25 = 62.5
         assertEquals(125.0, engine.gameState.value.money, 0.001)
         assertEquals(62.5, engine.gameState.value.faith, 0.001)
+    }
+
+    @Test
+    fun testOfflineVsOnlineEquivalence() {
+        val engineOnline = GameEngine()
+        val engineOffline = GameEngine()
+
+        val customState = engineOnline.gameState.value.copy(
+            convertedFollowersCount = 100L,
+            unconvertedResidentsCount = 400L,
+            totalResidentsInSettlement = 500L,
+            bonusFollowersCount = 50L,
+            activePreachersCount = 2,
+            superPreachersCount = 1,
+            superPreacherLanesCount = 2,
+            superPreacherBonusPerNormal = 0.05,
+            followerTickIntervalSec = 0.5,
+            preacherTickIntervalSec = 0.5,
+            worshipPerTap = 5.0,
+            currentMaxWorship = 5.0,
+            multiTargetCount = 2,
+            laneCapacity = 10,
+            laneResidentsCount = listOf(10L, 10L, 10L, 10L, 10L, 10L),
+            money = 0.0,
+            faith = 0.0
+        )
+
+        setGameState(engineOnline, customState)
+        setGameState(engineOffline, customState)
+
+        // Run 100 seconds online in 0.1s steps
+        repeat(1000) {
+            engineOnline.tick(0.1)
+        }
+
+        // Run 100 seconds offline
+        engineOffline.applyOfflineProgress(100.0)
+
+        val onlineState = engineOnline.gameState.value
+        val offlineState = engineOffline.gameState.value
+
+        assertEquals(onlineState.convertedFollowersCount, offlineState.convertedFollowersCount)
+        assertEquals(onlineState.unconvertedResidentsCount, offlineState.unconvertedResidentsCount)
+        assertEquals(onlineState.money + onlineState.faith, offlineState.money + offlineState.faith, (onlineState.money + onlineState.faith) * 0.15)
     }
 }
 

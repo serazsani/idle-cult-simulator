@@ -64,6 +64,13 @@ object VersionNotes {
                 "Two new upgrades",
                 "New achievement"
             )
+        ),
+        VersionNote(
+            version = "1.08",
+            notes = listOf(
+                "Fixed offline calculation",
+                "Some more resident balancing"
+            )
         )
     )
 

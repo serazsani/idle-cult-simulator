@@ -38,7 +38,7 @@ object GameConfig {
 
     /**
      * Returns the resident scaling factor step for moving into a given level.
-     * Level 1-5 = 2.0, Level 6-10 = 2.25, Level 11-15 = 2.5, Level 16-20 = 2.75, etc.
+     * Level 1-5 = 2.0, Level 6-10 = 2.25, Level 11-15 = 2.50, Level 16-20 = 2.75, etc.
      */
     private fun getResidentScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
@@ -47,11 +47,11 @@ object GameConfig {
 
     /**
      * Returns the worship scaling factor step for moving into a given level.
-     * Level 1-5 = 1.75, Level 6-10 = 1.85, Level 11-15 = 1.95, Level 16-20 = 2.05, etc.
+     * Level 1-5 = 1.70, Level 6-10 = 1.85, Level 11-15 = 2.00, Level 16-20 = 2.15, etc.
      */
     private fun getWorshipScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
-        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.1)
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15)
     }
 
     /**
@@ -133,7 +133,7 @@ object GameConfig {
             Upgrade(
                 id = "w_faith_yield",
                 name = "Iä! Iä! And so on!",
-                description = "+50% Faith yield generation",
+                description = "+50% Faith yield",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
                 baseCost = 50.0,
@@ -190,7 +190,7 @@ object GameConfig {
             Upgrade(
                 id = "s_money_yield",
                 name = "Deep pockets",
-                description = "+50% Money yield generation",
+                description = "+50% Money yield",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.MONEY_YIELD_MULTIPLIER,
                 baseCost = 25.0,
