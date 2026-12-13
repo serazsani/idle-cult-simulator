@@ -11,7 +11,13 @@ object OfflineProgressCalculator {
         val newlyConvertedFollowers: Long,
         val simulatedTimeSec: Double,
         val followerProgressSec: Double = 0.0,
-        val preacherProgressSec: Double = 0.0
+        val preacherProgressSec: Double = 0.0,
+        val finalSettlementLevel: Int = 1,
+        val finalConvertedFollowers: Long = 0L,
+        val finalUnconvertedResidents: Long = 0L,
+        val finalTotalResidents: Long = 0L,
+        val totalSacrificesPerformed: Long = 0L,
+        val finalBonusFollowers: Long = 0L
     )
 
     /**
@@ -38,19 +44,45 @@ object OfflineProgressCalculator {
         faithMultiplier: Double = 1.0,
         targetsPerAction: Int = 1,
         initialFollowerProgressSec: Double = 0.0,
-        initialPreacherProgressSec: Double = 0.0
+        initialPreacherProgressSec: Double = 0.0,
+        isAutoSacrificeEnabled: Boolean = false,
+        initialSettlementLevel: Int = 1,
+        sacrificeMultiplierBonus: Double = 1.0,
+        sacrificeMoneyMultiplierBonus: Double = 1.0,
+        sacrificeFaithMultiplierBonus: Double = 1.0,
+        rlyehPortalCount: Int = 0,
+        worshipReductionPct: Double = 0.0
     ): OfflineResult {
         val maxAllowedSec = maxOfflineHours * 3600.0
         val simTime = offlineDurationSec.coerceIn(0.0, maxAllowedSec)
+
+        var currentSettlementLevel = initialSettlementLevel
+        var currentTotalResidents = totalSettlementResidents
+        var currentMaxWorship = maxWorship
+        var currentConverted = initialConvertedFollowers.coerceIn(0L, currentTotalResidents)
+        var unconvertedCount = (currentTotalResidents - currentConverted).coerceAtLeast(0L)
+        var currentBonusFollowers = bonusFollowersCount
+        var totalSacrificesPerformed = 0L
+
         if (simTime <= 0.0) {
-            return OfflineResult(0.0, 0.0, 0L, 0.0, initialFollowerProgressSec, initialPreacherProgressSec)
+            return OfflineResult(
+                addedMoney = 0.0,
+                addedFaith = 0.0,
+                newlyConvertedFollowers = 0L,
+                simulatedTimeSec = 0.0,
+                followerProgressSec = initialFollowerProgressSec,
+                preacherProgressSec = initialPreacherProgressSec,
+                finalSettlementLevel = currentSettlementLevel,
+                finalConvertedFollowers = currentConverted,
+                finalUnconvertedResidents = unconvertedCount,
+                finalTotalResidents = currentTotalResidents,
+                totalSacrificesPerformed = 0L,
+                finalBonusFollowers = currentBonusFollowers
+            )
         }
 
         val effFollowerInterval = followerIntervalSec.coerceAtLeast(GameConfig.MIN_FOLLOWER_INTERVAL_SEC)
         val effPreacherInterval = preacherIntervalSec.coerceAtLeast(GameConfig.MIN_PREACHER_INTERVAL_SEC)
-
-        var currentConverted = initialConvertedFollowers.coerceIn(0L, totalSettlementResidents)
-        var unconvertedCount = (totalSettlementResidents - currentConverted).coerceAtLeast(0L)
 
         var totalMoneyGained = 0.0
         var totalFaithGained = 0.0
@@ -60,17 +92,50 @@ object OfflineProgressCalculator {
         var preacherTimer = initialPreacherProgressSec.coerceIn(0.0, effPreacherInterval)
         var accumulatedConversionPower = 0.0
 
-        // Calculate conversion power per preacher tick (in fraction of followers converted)
-        // 1. Normal Preachers: each converts up to targetsPerAction * min(1.0, worshipPerTap / maxWorship)
-        val normalWorshipRatio = if (maxWorship > 0.0) (worshipPerTap / maxWorship).coerceAtMost(1.0) else 1.0
-        val normalPowerPerTick = activePreachers.toDouble() * targetsPerAction * normalWorshipRatio
+        fun computePowerPerTick(currMaxWorship: Double): Double {
+            val normalWorshipRatio = if (currMaxWorship > 0.0) (worshipPerTap / currMaxWorship).coerceAtMost(1.0) else 1.0
+            val normalPowerPerTick = activePreachers.toDouble() * targetsPerAction * normalWorshipRatio
 
-        // 2. Super Preachers: each targets superPreacherLanesCount lanes
-        val superPreacherWorship = worshipPerTap * (1.0 + activePreachers * superPreacherBonusPerNormal)
-        val superWorshipRatio = if (maxWorship > 0.0) (superPreacherWorship / maxWorship).coerceAtMost(1.0) else 1.0
-        val superPowerPerTick = superPreachersCount.toDouble() * superPreacherLanesCount * targetsPerAction * superWorshipRatio
+            val superPreacherWorship = worshipPerTap * (1.0 + activePreachers * superPreacherBonusPerNormal)
+            val superWorshipRatio = if (currMaxWorship > 0.0) (superPreacherWorship / currMaxWorship).coerceAtMost(1.0) else 1.0
+            val superPowerPerTick = superPreachersCount.toDouble() * superPreacherLanesCount * targetsPerAction * superWorshipRatio
 
-        val powerPerPreacherTick = normalPowerPerTick + superPowerPerTick
+            return normalPowerPerTick + superPowerPerTick
+        }
+
+        var powerPerPreacherTick = computePowerPerTick(currentMaxWorship)
+
+        fun tryAutoSacrifice(): Boolean {
+            if (isAutoSacrificeEnabled && unconvertedCount <= 0L && currentConverted > 0L) {
+                val (mReward, fReward) = GameConfig.calculateSacrificeReward(
+                    followersCount = currentConverted,
+                    settlementLevel = currentSettlementLevel,
+                    sacrificeMultiplierBonus = sacrificeMultiplierBonus,
+                    sacrificeMoneyMultiplierBonus = sacrificeMoneyMultiplierBonus,
+                    sacrificeFaithMultiplierBonus = sacrificeFaithMultiplierBonus
+                )
+                totalMoneyGained += mReward
+                totalFaithGained += fReward
+
+                val portalCount = rlyehPortalCount.coerceAtMost(25)
+                currentBonusFollowers = kotlin.math.floor(currentConverted * (portalCount * 0.01)).toLong()
+
+                currentSettlementLevel++
+                totalSacrificesPerformed++
+
+                currentTotalResidents = GameConfig.calculateMaxResidents(currentSettlementLevel)
+                currentMaxWorship = GameConfig.calculateMaxWorship(currentSettlementLevel, worshipReductionPct)
+
+                currentConverted = 0L
+                unconvertedCount = currentTotalResidents
+                accumulatedConversionPower = 0.0
+                powerPerPreacherTick = computePowerPerTick(currentMaxWorship)
+                return true
+            }
+            return false
+        }
+
+        tryAutoSacrifice()
 
         var elapsed = 0.0
 
@@ -90,7 +155,7 @@ object OfflineProgressCalculator {
             if (followerTimer >= effFollowerInterval - 1e-9) {
                 followerTimer -= effFollowerInterval
 
-                val totalFollowers = currentConverted + bonusFollowersCount
+                val totalFollowers = currentConverted + currentBonusFollowers
                 if (totalFollowers > 0L) {
                     val (m, f) = BinomialYieldCalculator.calculateYield(
                         followers = totalFollowers,
@@ -116,6 +181,8 @@ object OfflineProgressCalculator {
                         totalNewlyConverted += residentsToConvert
                     }
                 }
+
+                tryAutoSacrifice()
             }
         }
 
@@ -125,7 +192,13 @@ object OfflineProgressCalculator {
             newlyConvertedFollowers = totalNewlyConverted,
             simulatedTimeSec = simTime,
             followerProgressSec = followerTimer.coerceIn(0.0, effFollowerInterval),
-            preacherProgressSec = preacherTimer.coerceIn(0.0, effPreacherInterval)
+            preacherProgressSec = preacherTimer.coerceIn(0.0, effPreacherInterval),
+            finalSettlementLevel = currentSettlementLevel,
+            finalConvertedFollowers = currentConverted,
+            finalUnconvertedResidents = unconvertedCount,
+            finalTotalResidents = currentTotalResidents,
+            totalSacrificesPerformed = totalSacrificesPerformed,
+            finalBonusFollowers = currentBonusFollowers
         )
     }
 }

@@ -269,7 +269,8 @@ fun MainScreen(
                     gameState = gameState,
                     numberFormatMode = numberFormatMode,
                     onTapLane = { laneIndex -> viewModel.tapLane(laneIndex) },
-                    onSacrifice = { viewModel.sacrificeSettlement() }
+                    onSacrifice = { viewModel.sacrificeSettlement() },
+                    onToggleAutoSacrifice = { enabled -> viewModel.setAutoSacrificeActive(enabled) }
                 )
                 1 -> WorldlyUpgradesScreen(
                     gameState = gameState,

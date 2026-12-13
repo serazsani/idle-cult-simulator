@@ -72,6 +72,13 @@ object VersionNotes {
                 "Some more resident balancing",
                 "Buy all!"
             )
+        ),
+        VersionNote(
+            version = "1.09",
+            notes = listOf(
+                "Auto Sacrifice is here!",
+                "Some town scaling adjustments"
+            )
         )
     )
 

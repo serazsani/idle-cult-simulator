@@ -267,12 +267,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 totalDailyChestsClaimed = 0L,
                 lastDailyRewardClaimedTimestamp = 0L,
                 lastSavedTimestamp = now,
-                numberFormatModeStr = NumberFormatMode.STANDARD.name
+                numberFormatModeStr = NumberFormatMode.STANDARD.name,
+                isAutoSacrificeActive = false
             )
         )
         _numberFormatMode.value = NumberFormatMode.STANDARD
         hasPendingDailyReward = false
         _showDailyReward.value = true
+    }
+
+    fun setAutoSacrificeActive(active: Boolean) {
+        engine.setAutoSacrificeActive(active)
+        saveGame()
     }
 
     private fun evaluateQuestsAndShowToasts() {

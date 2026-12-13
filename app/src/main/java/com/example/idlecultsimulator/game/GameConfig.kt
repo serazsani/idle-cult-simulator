@@ -300,7 +300,7 @@ object GameConfig {
             Upgrade(
                 id = "e_global_multiplier",
                 name = "Ph'nglui mglw'nafh",
-                description = "+50% Global Money & Faith gain multiplier",
+                description = "+50% Money & Faith yield multiplier",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER,
                 baseCost = 2.0,
@@ -311,7 +311,7 @@ object GameConfig {
             Upgrade(
                 id = "e_faith_multiplier",
                 name = "It's really real",
-                description = "+50% Faith gain multiplier",
+                description = "+50% Faith yield multiplier",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
                 baseCost = 1.5,
@@ -384,6 +384,17 @@ object GameConfig {
                 costMultiplier = 2.2,
                 effectValuePerLevel = 0.5,
                 maxLevel = 100
+            ),
+            Upgrade(
+                id = "e_auto_sacrifice",
+                name = "You like autoplay, don't you?",
+                description = "Automatically sacrifices settlements",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.AUTO_SACRIFICE,
+                baseCost = 1500.0,
+                costMultiplier = 1.0,
+                effectValuePerLevel = 1.0,
+                maxLevel = 1
             )
         )
     }

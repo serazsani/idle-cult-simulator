@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +61,7 @@ fun SettlementScreen(
     numberFormatMode: NumberFormatMode,
     onTapLane: (Int) -> Unit,
     onSacrifice: () -> Unit,
+    onToggleAutoSacrifice: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -167,6 +170,39 @@ fun SettlementScreen(
                     onTapLane = onTapLane,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (gameState.isAutoSacrificeUnlocked) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .background(
+                                color = DarkBackground.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Checkbox(
+                            checked = gameState.isAutoSacrificeActive,
+                            onCheckedChange = onToggleAutoSacrifice,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = FaithPurple,
+                                uncheckedColor = Color.LightGray,
+                                checkmarkColor = Color.White
+                            ),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Auto",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
             }
 
             // Sacrifice Settlement Button (if available)

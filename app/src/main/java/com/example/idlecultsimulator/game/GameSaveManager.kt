@@ -37,6 +37,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_TOTAL_ELDRITCH_OBTAINED = "total_eldritch_obtained"
         private const val KEY_TOTAL_DAILY_CHESTS_CLAIMED = "total_daily_chests_claimed"
         private const val KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP = "last_daily_reward_claimed_timestamp"
+        private const val KEY_IS_AUTO_SACRIFICE_ACTIVE = "is_auto_sacrifice_active"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
         private const val KEY_LAST_SEEN_VERSION_NAME = "last_seen_version_name"
         private const val KEY_PLAY_GAMES_CONNECTED = "play_games_connected"
@@ -126,6 +127,7 @@ class GameSaveManager(context: Context) {
             putBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, state.hasConvertedEntireSettlementInOneGo)
             putString(KEY_MAX_WORLDLY_UPGRADE_COST, state.maxWorldlyUpgradeCostPaid.toString())
             putLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, state.maxRunFollowersAtSummon)
+            putBoolean(KEY_IS_AUTO_SACRIFICE_ACTIVE, state.isAutoSacrificeActive)
         }
     }
 
@@ -159,6 +161,7 @@ class GameSaveManager(context: Context) {
         val savedMaxWorldlyCost = prefs.getString(KEY_MAX_WORLDLY_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
         val savedMaxRunFollowersAtSummon = prefs.getLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, 0L)
         val hasConvertedEntireSettlementInOneGo = prefs.getBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, false)
+        val isAutoSacrificeActive = prefs.getBoolean(KEY_IS_AUTO_SACRIFICE_ACTIVE, false)
 
         val defaultUpgrades = GameConfig.createDefaultUpgrades()
         defaultUpgrades.forEach { upgrade ->
@@ -227,7 +230,8 @@ class GameSaveManager(context: Context) {
             totalDailyChestsClaimed = totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = lastDailyRewardClaimed,
             lastSavedTimestamp = lastSavedTimestamp,
-            numberFormatModeStr = numberFormatModeStr
+            numberFormatModeStr = numberFormatModeStr,
+            isAutoSacrificeActive = isAutoSacrificeActive
         )
     }
 
@@ -267,6 +271,7 @@ class GameSaveManager(context: Context) {
         val totalDailyChestsClaimed: Long,
         val lastDailyRewardClaimedTimestamp: Long,
         val lastSavedTimestamp: Long,
-        val numberFormatModeStr: String
+        val numberFormatModeStr: String,
+        val isAutoSacrificeActive: Boolean = false
     )
 }

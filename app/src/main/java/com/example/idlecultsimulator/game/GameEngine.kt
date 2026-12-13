@@ -223,6 +223,18 @@ class GameEngine(
             laneResidentsCount = finalReplenishedLaneCounts,
             activeResidents = syncedActiveResidents
         )
+
+        val stateAfterTick = _gameState.value
+        if (stateAfterTick.isAutoSacrificeUnlocked && stateAfterTick.isAutoSacrificeActive && stateAfterTick.canSacrifice) {
+            sacrificeSettlement()
+        }
+    }
+
+    /**
+     * Toggles or sets auto-sacrifice active state.
+     */
+    fun setAutoSacrificeActive(active: Boolean) {
+        _gameState.value = _gameState.value.copy(isAutoSacrificeActive = active)
     }
 
     /**
@@ -835,6 +847,7 @@ class GameEngine(
             totalEldritchPointsObtained = newTotalEldritchObtained,
             totalDailyChestsClaimed = currentState.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = currentState.lastDailyRewardClaimedTimestamp,
+            isAutoSacrificeActive = currentState.isAutoSacrificeActive,
             laneResidentsCount = newLaneCounts,
             activeResidents = newResidentsPool
         )
@@ -868,73 +881,68 @@ class GameEngine(
             faithMultiplier = currentState.finalFaithMultiplier,
             targetsPerAction = currentState.multiTargetCount,
             initialFollowerProgressSec = currentState.followerIncomeProgressSec,
-            initialPreacherProgressSec = currentState.preacherIncomeProgressSec
+            initialPreacherProgressSec = currentState.preacherIncomeProgressSec,
+            isAutoSacrificeEnabled = currentState.isAutoSacrificeUnlocked && currentState.isAutoSacrificeActive,
+            initialSettlementLevel = currentState.settlementLevel,
+            sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,
+            sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
+            sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus,
+            rlyehPortalCount = currentState.rlyehPortalCount,
+            worshipReductionPct = currentState.worshipReductionPct
         )
 
         if (result.simulatedTimeSec <= 0.0) return
 
-        val initialUnconverted = currentState.unconvertedResidentsCount
-        val totalResidents = currentState.totalResidentsInSettlement
         val newMoney = currentState.money + result.addedMoney
         val newFaith = currentState.faith + result.addedFaith
-        val newConverted = currentState.convertedFollowersCount + result.newlyConvertedFollowers
-        val newUnconverted = (currentState.unconvertedResidentsCount - result.newlyConvertedFollowers).coerceAtLeast(0L)
+        val newSettlementLevel = result.finalSettlementLevel
+        val nextStage = SettlementStage.fromLevel(newSettlementLevel)
+        val newTotalResidents = result.finalTotalResidents
+        val newUnconverted = result.finalUnconvertedResidents
+        val newConverted = result.finalConvertedFollowers
+        val newBonusFollowers = result.finalBonusFollowers
         val newRunConverted = currentState.totalRunConvertedResidents + result.newlyConvertedFollowers
         val newAllTimeConverted = currentState.totalAllTimeConvertedResidents + result.newlyConvertedFollowers
-        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
-            (totalResidents > 0L && initialUnconverted == totalResidents && newUnconverted == 0L)
+        val newTotalSacrifices = currentState.totalSacrificesCount + result.totalSacrificesPerformed
+        val nextMaxWorship = GameConfig.calculateMaxWorship(newSettlementLevel, currentState.worshipReductionPct)
+
+        val newLaneCounts = calculateReplenishedLaneCounts(
+            listOf(0L, 0L, 0L, 0L, 0L, 0L),
+            newUnconverted,
+            currentState.laneCapacity.toLong()
+        )
+        val updatedResidents = syncActiveResidentsPool(emptyList(), newLaneCounts, nextMaxWorship)
 
         val newActivePreachers = PreacherManager.getActivePreacherCount(
             unlockedPreachersCount = currentState.unlockedPreachersCount,
             currentSettlementFollowers = newConverted
         )
 
-        val updatedResidents = currentState.activeResidents.toMutableList()
-        val updatedLaneCounts = currentState.laneResidentsCount.toMutableList()
-        val newlyConverted = result.newlyConvertedFollowers
-
-        if (newlyConverted > 0L) {
-            var remainingToDeduct = newlyConverted
-            for (i in 0 until 6) {
-                if (remainingToDeduct <= 0L) break
-                val deduct = updatedLaneCounts[i].coerceAtMost(remainingToDeduct)
-                updatedLaneCounts[i] -= deduct
-                remainingToDeduct -= deduct
-            }
-
-            var remainingToMark = newlyConverted
-            for (resident in updatedResidents) {
-                if (remainingToMark <= 0L) break
-                if (!resident.isConverted) {
-                    resident.isConverted = true
-                    resident.currentWorship = resident.maxWorship
-                    remainingToMark--
-                }
-            }
-        }
-
-        val replenishedLaneCounts = calculateReplenishedLaneCounts(
-            updatedLaneCounts,
-            newUnconverted,
-            currentState.laneCapacity.toLong()
-        )
-        processConvertedResidentsQueue(updatedResidents, newUnconverted, currentState.currentMaxWorship)
-        val syncedActiveResidents = syncActiveResidentsPool(updatedResidents, replenishedLaneCounts, currentState.currentMaxWorship)
+        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
+            (newSettlementLevel > currentState.settlementLevel) ||
+            (currentState.totalResidentsInSettlement > 0L && currentState.unconvertedResidentsCount == currentState.totalResidentsInSettlement && newUnconverted == 0L)
 
         _gameState.value = currentState.copy(
+            settlementLevel = newSettlementLevel,
+            stage = nextStage,
             money = newMoney,
             faith = newFaith,
-            convertedFollowersCount = newConverted,
+            totalResidentsInSettlement = newTotalResidents,
             unconvertedResidentsCount = newUnconverted,
+            convertedFollowersCount = newConverted,
+            bonusFollowersCount = newBonusFollowers,
             totalRunConvertedResidents = newRunConverted,
             totalAllTimeConvertedResidents = newAllTimeConverted,
+            totalSacrificesCount = newTotalSacrifices,
+            currentMaxWorship = nextMaxWorship,
             activePreachersCount = newActivePreachers,
             followerIncomeProgressSec = result.followerProgressSec,
             preacherIncomeProgressSec = result.preacherProgressSec,
             hasConvertedEntireSettlementInOneGo = convertedEntireSettlementInOneGo,
-            laneResidentsCount = replenishedLaneCounts,
-            activeResidents = syncedActiveResidents
+            laneResidentsCount = newLaneCounts,
+            activeResidents = updatedResidents
         )
+        recalculateUpgradeEffects()
     }
 
     /**
@@ -965,6 +973,7 @@ class GameEngine(
         var offlineHours = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS
         var globalMultiplier = 1.0
         var compoundUnlocked = false
+        var autoSacrificeUnlocked = false
         var preacherBaseBonusPerPreacher = 0.0
 
         for (up in currentState.upgrades) {
@@ -995,6 +1004,7 @@ class GameEngine(
                 UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER -> globalMultiplier += up.totalEffectValue
                 UpgradeEffectType.UNLOCK_COMPOUND -> compoundUnlocked = up.currentLevel >= 1
                 UpgradeEffectType.PREACHER_BASE_CONVERSION_BONUS -> preacherBaseBonusPerPreacher += up.totalEffectValue
+                UpgradeEffectType.AUTO_SACRIFICE -> autoSacrificeUnlocked = up.currentLevel >= 1
             }
         }
 
@@ -1040,6 +1050,7 @@ class GameEngine(
             maxOfflineHours = offlineHours,
             globalIncomeMultiplier = globalMultiplier,
             isCompoundUnlocked = compoundUnlocked,
+            isAutoSacrificeUnlocked = autoSacrificeUnlocked,
             currentMaxWorship = newMaxWorship,
             laneResidentsCount = updatedLaneCounts,
             activeResidents = updatedActiveResidents
@@ -1266,6 +1277,7 @@ class GameEngine(
             totalEldritchPointsObtained = loaded.totalEldritchObtained,
             totalDailyChestsClaimed = loaded.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = loaded.lastDailyRewardClaimedTimestamp,
+            isAutoSacrificeActive = loaded.isAutoSacrificeActive,
             activeResidents = activeResidentsPool
         )
 

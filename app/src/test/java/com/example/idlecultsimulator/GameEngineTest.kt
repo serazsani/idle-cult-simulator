@@ -149,14 +149,14 @@ class GameEngineTest {
 
         val upgrade = engine.gameState.value.upgrades.first { it.id == "e_little_helpers" }
         assertEquals("Little Helpers", upgrade.name)
-        assertEquals(25.0, upgrade.baseCost, 0.001)
+        assertEquals(10.0, upgrade.baseCost, 0.001)
         assertEquals(2.2, upgrade.costMultiplier, 0.001)
 
         // Give Eldritch Points
         setGameState(engine, engine.gameState.value.copy(eldritchPoints = 1000L))
 
-        // Level 1 cost = 25
-        assertEquals(25.0, engine.gameState.value.getUpgradeCost(upgrade), 0.001)
+        // Level 1 cost = 10
+        assertEquals(10.0, engine.gameState.value.getUpgradeCost(upgrade), 0.001)
 
         // Buy Little Helpers Level 1 with 0 preachers and 0 super preachers
         assertTrue(engine.buyUpgrade("e_little_helpers"))
@@ -176,9 +176,9 @@ class GameEngineTest {
         assertEquals(2.5, engine.gameState.value.worshipPerTap, 0.001)
 
         // Buy 2nd level of Little Helpers -> bonus per preacher = 1.0. worshipPerTap becomes 1.0 + 1.0 * 3 = 4.0
-        // Level 2 cost = 25 * 2.2 = 55
+        // Level 2 cost = 10 * 2.2 = 22
         val updatedUpgrade = engine.gameState.value.upgrades.first { it.id == "e_little_helpers" }
-        assertEquals(55.0, engine.gameState.value.getUpgradeCost(updatedUpgrade), 0.001)
+        assertEquals(22.0, engine.gameState.value.getUpgradeCost(updatedUpgrade), 0.001)
         assertTrue(engine.buyUpgrade("e_little_helpers"))
         assertEquals(4.0, engine.gameState.value.worshipPerTap, 0.001)
 
@@ -791,18 +791,18 @@ class GameEngineTest {
         assertEquals(800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(5))
         assertEquals(46.8945, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(5), 0.001)
 
-        // Level 6: Tier 1 (scale factors 2.25 for residents, 1.90 for worship)
-        // 800 * 2.25 = 1800 residents
+        // Level 6: Tier 1 (scale factors 2.20 for residents, 1.90 for worship)
+        // 800 * 2.20 = 1760 residents
         // 46.89453125 * 1.90 = 89.0996 max worship
-        assertEquals(1800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
+        assertEquals(1760L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
         assertEquals(89.0996, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
 
         // Level 10
-        assertEquals(46132L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
+        assertEquals(41229L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
         assertEquals(1161.1550, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
 
-        // Level 11: Tier 2 (scale factors 2.5 for residents, 2.05 for worship)
-        assertEquals(115330L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
+        // Level 11
+        assertEquals(98950L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
         assertEquals(2380.3678, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
     }
 
@@ -1462,6 +1462,72 @@ class GameEngineTest {
         val supernaturalUpgrades = updatedState.upgrades.filter { it.category == UpgradeCategory.SUPERNATURAL }
         val totalLevels = supernaturalUpgrades.sumOf { it.currentLevel }
         assertTrue("At least one supernatural upgrade level bought", totalLevels > 0)
+    }
+
+    @Test
+    fun testAutoSacrificeUpgradeAndMechanics() {
+        val engine = GameEngine()
+
+        // 1. Verify auto-sacrifice upgrade exists in default upgrades
+        val autoUpgrade = engine.gameState.value.upgrades.firstOrNull { it.id == "e_auto_sacrifice" }
+        assertNotNull(autoUpgrade)
+        assertEquals("You like autoplay, dont you?", autoUpgrade?.name)
+        assertEquals(1000.0, autoUpgrade?.baseCost ?: 0.0, 0.001)
+        assertEquals(1, autoUpgrade?.maxLevel ?: 0)
+        assertFalse(engine.gameState.value.isAutoSacrificeUnlocked)
+        assertFalse(engine.gameState.value.isAutoSacrificeActive)
+
+        // 2. Buy auto-sacrifice upgrade
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 1000L))
+        assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
+        assertTrue(engine.gameState.value.isAutoSacrificeUnlocked)
+
+        // 3. Toggle auto-sacrifice to active
+        engine.setAutoSacrificeActive(true)
+        assertTrue(engine.gameState.value.isAutoSacrificeActive)
+
+        // 4. Set settlement as 100% converted (canSacrifice == true)
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            convertedFollowersCount = state.totalResidentsInSettlement,
+            unconvertedResidentsCount = 0L
+        ))
+        assertTrue(engine.gameState.value.canSacrifice)
+        assertEquals(1, engine.gameState.value.settlementLevel)
+
+        // 5. Tick engine -> auto-sacrifice should automatically trigger and advance settlement level to 2
+        engine.tick(0.1)
+
+        assertEquals(2, engine.gameState.value.settlementLevel)
+        assertEquals(0L, engine.gameState.value.convertedFollowersCount)
+        assertEquals(1L, engine.gameState.value.totalSacrificesCount)
+        assertTrue(engine.gameState.value.money > 0.0)
+        assertTrue(engine.gameState.value.faith > 0.0)
+    }
+
+    @Test
+    fun testAutoSacrificeOfflineProgressRollsForward() {
+        val engine = GameEngine()
+
+        // Unlock auto-sacrifice and set active
+        setGameState(engine, engine.gameState.value.copy(
+            eldritchPoints = 1000L,
+            worshipPerTap = 50.0,
+            unlockedPreachersCount = 5,
+            activePreachersCount = 5,
+            preacherTickIntervalSec = 0.5
+        ))
+        assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
+        engine.setAutoSacrificeActive(true)
+
+        // Simulate 2 hours offline with fast conversion rate and auto-sacrifice enabled
+        engine.applyOfflineProgress(7200.0)
+
+        val postState = engine.gameState.value
+        assertTrue("Settlement level should roll forward offline", postState.settlementLevel > 1)
+        assertTrue("Total sacrifices performed offline should be > 0", postState.totalSacrificesCount > 0L)
+        assertTrue("Earned money from offline sacrifices", postState.money > 0.0)
+        assertTrue("Earned faith from offline sacrifices", postState.faith > 0.0)
     }
 }
 

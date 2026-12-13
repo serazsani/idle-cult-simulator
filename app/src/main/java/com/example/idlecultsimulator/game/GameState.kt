@@ -43,6 +43,8 @@ data class GameState(
     val sacrificeFaithMultiplierBonus: Double = 1.0,
     val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
     val isCompoundUnlocked: Boolean = false,
+    val isAutoSacrificeUnlocked: Boolean = false,
+    val isAutoSacrificeActive: Boolean = false,
 
     val followerIncomeProgressSec: Double = 0.0,
     val preacherIncomeProgressSec: Double = 0.0,
