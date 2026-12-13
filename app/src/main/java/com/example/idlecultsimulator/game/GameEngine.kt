@@ -1011,9 +1011,9 @@ class GameEngine(
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
         tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
-        val finalWorshipPerTap = tapPowerBase * 2.0.pow(tapPowerMultLevel.toDouble())
-        val finalMultiTargetCount = (multiTargetBase * 2.0.pow(multiTargetMultLevel.toDouble())).toInt()
-        val finalLaneCapacity = (laneCapBase * 2.0.pow(laneCapMultLevel.toDouble())).toInt()
+        val finalWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble())
+        val finalMultiTargetCount = (multiTargetBase * 1.5.pow(multiTargetMultLevel.toDouble())).toInt()
+        val finalLaneCapacity = (laneCapBase * 1.5.pow(laneCapMultLevel.toDouble())).toInt()
         val newMaxWorship = GameConfig.calculateMaxWorship(currentState.settlementLevel, worshipRedPct)
 
         // Apply Cult Merch reduction (-0.01s per merch, up to 20 merch = -0.20s, min floor 0.30s)

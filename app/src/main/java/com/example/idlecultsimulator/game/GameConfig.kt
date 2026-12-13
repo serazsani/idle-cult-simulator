@@ -333,7 +333,7 @@ object GameConfig {
             Upgrade(
                 id = "e_worship_power_mult",
                 name = "Dysangelism",
-                description = "Doubles final worship conversion power",
+                description = "Multiplies final worship conversion power by 1.5",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER,
                 baseCost = 1.0,
@@ -344,7 +344,7 @@ object GameConfig {
             Upgrade(
                 id = "e_multi_target_mult",
                 name = "H.P.L. book signing",
-                description = "Doubles conversion target number",
+                description = "Multiplies conversion target number by 1.5",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.MULTI_TARGET_MULTIPLIER,
                 baseCost = 3.0,
@@ -355,7 +355,7 @@ object GameConfig {
             Upgrade(
                 id = "e_lane_cap_mult",
                 name = "Non-Euclidean queueing",
-                description = "Doubles lane queue capacity per lane",
+                description = "Multiplies queue capacity per lane by 1.5",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.LANE_CAPACITY_MULTIPLIER,
                 baseCost = 2.0,
