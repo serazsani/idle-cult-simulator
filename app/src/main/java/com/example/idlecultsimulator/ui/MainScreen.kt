@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.idlecultsimulator.R
+import com.example.idlecultsimulator.game.UpgradeCategory
 import com.example.idlecultsimulator.ui.components.CarePackageRewardDialog
 import com.example.idlecultsimulator.ui.components.CultStatusBar
 import com.example.idlecultsimulator.ui.components.CurrencyBar
@@ -274,12 +275,14 @@ fun MainScreen(
                     gameState = gameState,
                     numberFormatMode = numberFormatMode,
                     onBuyUpgrade = { viewModel.buyUpgrade(it) },
+                    onBuyAllUpgrades = { viewModel.buyAllUpgrades(UpgradeCategory.WORLDLY) },
                     onUnlockPreacher = { viewModel.unlockNextPreacher() }
                 )
                 2 -> SupernaturalUpgradesScreen(
                     gameState = gameState,
                     numberFormatMode = numberFormatMode,
-                    onBuyUpgrade = { viewModel.buyUpgrade(it) }
+                    onBuyUpgrade = { viewModel.buyUpgrade(it) },
+                    onBuyAllUpgrades = { viewModel.buyAllUpgrades(UpgradeCategory.SUPERNATURAL) }
                 )
                 3 -> CompoundScreen(
                     gameState = gameState,

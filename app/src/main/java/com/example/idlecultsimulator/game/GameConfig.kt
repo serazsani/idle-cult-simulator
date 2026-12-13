@@ -357,7 +357,7 @@ object GameConfig {
             Upgrade(
                 id = "e_unlock_compound",
                 name = "Compound! Interested?",
-                description = "Unlocks the Compound tab and Quests",
+                description = "Unlocks the Compound tab, Quests, and the Buy All buttons",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.UNLOCK_COMPOUND,
                 baseCost = 1.0,

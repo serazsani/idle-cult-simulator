@@ -11,6 +11,7 @@ import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameSaveManager
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
+import com.example.idlecultsimulator.game.UpgradeCategory
 import com.example.idlecultsimulator.game.VersionNote
 import com.example.idlecultsimulator.game.VersionNotes
 import kotlinx.coroutines.delay
@@ -299,6 +300,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun buyUpgrade(upgradeId: String) {
         if (engine.buyUpgrade(upgradeId)) {
+            evaluateQuestsAndShowToasts()
+            saveGame()
+        }
+    }
+
+    fun buyAllUpgrades(category: UpgradeCategory) {
+        if (engine.buyAllUpgrades(category)) {
             evaluateQuestsAndShowToasts()
             saveGame()
         }

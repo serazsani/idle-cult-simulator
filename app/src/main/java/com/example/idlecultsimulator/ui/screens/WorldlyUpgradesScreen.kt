@@ -1,13 +1,16 @@
 package com.example.idlecultsimulator.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -18,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlecultsimulator.R
@@ -25,6 +29,7 @@ import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.UpgradeCategory
 import com.example.idlecultsimulator.ui.NumberFormatMode
 import com.example.idlecultsimulator.ui.NumberFormatter
+import com.example.idlecultsimulator.ui.components.BuyAllButton
 import com.example.idlecultsimulator.ui.components.MenuBackgroundTile
 import com.example.idlecultsimulator.ui.components.PreacherCard
 import com.example.idlecultsimulator.ui.components.UpgradeCard
@@ -35,6 +40,7 @@ fun WorldlyUpgradesScreen(
     gameState: GameState,
     numberFormatMode: NumberFormatMode,
     onBuyUpgrade: (String) -> Unit,
+    onBuyAllUpgrades: () -> Unit,
     onUnlockPreacher: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -52,14 +58,33 @@ fun WorldlyUpgradesScreen(
                     .height(90.dp)
             )
 
-            // 2. Current Money Owned display
-            Text(
-                text = "Current Money: $ ${NumberFormatter.format(gameState.money, numberFormatMode)}",
-                color = MoneyYellow,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+            // 2. Current Money Owned display & Buy All button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Current Money: $ ${NumberFormatter.format(gameState.money, numberFormatMode)}",
+                    color = MoneyYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+
+                if (gameState.isCompoundUnlocked) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    BuyAllButton(
+                        drawableResId = R.drawable.worldly_buyall,
+                        textColor = MoneyYellow,
+                        onClick = onBuyAllUpgrades
+                    )
+                }
+            }
 
             // 3. Sticky Preacher Unlock + Cost-ascending Worldly Upgrades (Maxed upgrades at bottom)
             val worldlyUpgrades = gameState.upgrades

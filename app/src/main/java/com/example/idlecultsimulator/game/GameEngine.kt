@@ -645,6 +645,37 @@ class GameEngine(
     }
 
     /**
+     * Purchases upgrades of the specified category in cost-ascending order as long as currency allows.
+     * Keeps buying increasing levels of upgrades dynamically.
+     * Requires Compound to be unlocked.
+     */
+    fun buyAllUpgrades(category: UpgradeCategory): Boolean {
+        val currentState = _gameState.value
+        if (!currentState.isCompoundUnlocked) return false
+
+        var boughtAny = false
+        while (true) {
+            val state = _gameState.value
+            val cheapestUpgrade = state.upgrades
+                .filter { it.category == category && !it.isMaxed }
+                .minByOrNull { state.getUpgradeCost(it) } ?: break
+
+            val cost = state.getUpgradeCost(cheapestUpgrade)
+            val currentCurrency = when (category) {
+                UpgradeCategory.WORLDLY -> state.money
+                UpgradeCategory.SUPERNATURAL -> state.faith
+                UpgradeCategory.ELDRITCH -> state.eldritchPoints.toDouble()
+            }
+
+            if (currentCurrency < cost) break
+
+            if (!buyUpgrade(cheapestUpgrade.id)) break
+            boughtAny = true
+        }
+        return boughtAny
+    }
+
+    /**
      * Consumes 1 Care Package (chest).
      * Has a 2% chance to award 25 new Care Packages, otherwise awards +1 to a random eligible non-chest item.
      * Returns the item awarded, or null if chest cannot be opened.

@@ -69,7 +69,8 @@ object VersionNotes {
             version = "1.08",
             notes = listOf(
                 "Fixed offline calculation",
-                "Some more resident balancing"
+                "Some more resident balancing",
+                "Buy all!"
             )
         )
     )

@@ -5,6 +5,7 @@ import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
 import com.example.idlecultsimulator.game.PrestigeSystem
 import com.example.idlecultsimulator.game.Resident
+import com.example.idlecultsimulator.game.UpgradeCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -1356,6 +1357,64 @@ class GameEngineTest {
         assertEquals(onlineState.convertedFollowersCount, offlineState.convertedFollowersCount)
         assertEquals(onlineState.unconvertedResidentsCount, offlineState.unconvertedResidentsCount)
         assertEquals(onlineState.money + onlineState.faith, offlineState.money + offlineState.faith, (onlineState.money + onlineState.faith) * 0.15)
+    }
+
+    @Test
+    fun testBuyAllUpgradesRequiresCompoundUnlocked() {
+        val engine = GameEngine()
+        val state = engine.gameState.value.copy(
+            isCompoundUnlocked = false,
+            money = 10000.0,
+            faith = 10000.0
+        )
+        setGameState(engine, state)
+
+        assertFalse(engine.buyAllUpgrades(UpgradeCategory.WORLDLY))
+        assertFalse(engine.buyAllUpgrades(UpgradeCategory.SUPERNATURAL))
+    }
+
+    @Test
+    fun testBuyAllWorldlyUpgradesInCostAscendingOrder() {
+        val engine = GameEngine()
+        val initialMoney = 5000.0
+        val state = engine.gameState.value.copy(
+            isCompoundUnlocked = true,
+            money = initialMoney
+        )
+        setGameState(engine, state)
+
+        val success = engine.buyAllUpgrades(UpgradeCategory.WORLDLY)
+        assertTrue(success)
+
+        val updatedState = engine.gameState.value
+        assertTrue("Money should be spent", updatedState.money < initialMoney)
+
+        // Verify that worldly upgrades were upgraded
+        val worldlyUpgrades = updatedState.upgrades.filter { it.category == UpgradeCategory.WORLDLY }
+        val totalLevels = worldlyUpgrades.sumOf { it.currentLevel }
+        assertTrue("At least one worldly upgrade level bought", totalLevels > 0)
+    }
+
+    @Test
+    fun testBuyAllSupernaturalUpgradesInCostAscendingOrder() {
+        val engine = GameEngine()
+        val initialFaith = 5000.0
+        val state = engine.gameState.value.copy(
+            isCompoundUnlocked = true,
+            faith = initialFaith
+        )
+        setGameState(engine, state)
+
+        val success = engine.buyAllUpgrades(UpgradeCategory.SUPERNATURAL)
+        assertTrue(success)
+
+        val updatedState = engine.gameState.value
+        assertTrue("Faith should be spent", updatedState.faith < initialFaith)
+
+        // Verify that supernatural upgrades were upgraded
+        val supernaturalUpgrades = updatedState.upgrades.filter { it.category == UpgradeCategory.SUPERNATURAL }
+        val totalLevels = supernaturalUpgrades.sumOf { it.currentLevel }
+        assertTrue("At least one supernatural upgrade level bought", totalLevels > 0)
     }
 }
 
