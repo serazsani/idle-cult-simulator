@@ -38,25 +38,24 @@ object GameConfig {
 
     /**
      * Returns the resident scaling factor step for moving into a given level.
-     * Level 1-5 = 2.0, Level 6-10 = 2.25, Level 11-15 = 2.50, Level 16-20 = 2.75, etc.
      */
     private fun getResidentScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
-        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.25)
+        val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
+        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.2) + (advancedTier * 0.05)
     }
 
     /**
      * Returns the worship scaling factor step for moving into a given level.
-     * Level 1-5 = 1.70, Level 6-10 = 1.85, Level 11-15 = 2.00, Level 16-20 = 2.15, etc.
      */
     private fun getWorshipScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
-        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15)
+        val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15) + (advancedTier * 0.1)
     }
 
     /**
      * Calculates total resident count for a given settlement level with tiered scaling.
-     * Level 1 = 50, Level 2 = 100, Level 3 = 200, Level 4 = 400, Level 5 = 800, Level 6 = 1680...
      */
     fun calculateMaxResidents(settlementLevel: Int): Long {
         if (settlementLevel <= 1) return INITIAL_RESIDENT_COUNT
@@ -69,7 +68,6 @@ object GameConfig {
 
     /**
      * Calculates required max worship to convert a resident for a given settlement level with tiered scaling.
-     * Level 1 = 5, Level 2 = 8.75, Level 3 = 15.3, Level 4 = 26.8, Level 5 = 46.9, Level 6 = 84.4...
      */
     fun calculateMaxWorship(
         settlementLevel: Int,
