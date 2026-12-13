@@ -39,6 +39,8 @@ data class GameState(
     val faithYieldMultiplier: Double = 1.0,
     val globalIncomeMultiplier: Double = 1.0,
     val sacrificeMultiplierBonus: Double = 1.0,
+    val sacrificeMoneyMultiplierBonus: Double = 1.0,
+    val sacrificeFaithMultiplierBonus: Double = 1.0,
     val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
     val isCompoundUnlocked: Boolean = false,
 
@@ -54,6 +56,7 @@ data class GameState(
     val compoundItems: List<CompoundItem> = GameConfig.createDefaultCompoundItems(),
     val quests: List<Quest> = GameConfig.createDefaultQuests(),
     val achievements: List<Achievement> = GameConfig.createDefaultAchievements(),
+    val hasConvertedEntireSettlementInOneGo: Boolean = false,
     val maxWorldlyUpgradeCostPaid: Double = 0.0,
     val maxRunFollowersAtSummon: Long = 0L,
     val totalSacrificesCount: Long = 0L,

@@ -50,6 +50,8 @@ class GameEngine(
         // 2. Preacher & Super Preacher Conversion Timer
         var newPreacherProgress = currentState.preacherIncomeProgressSec + deltaTimeSec
         val preacherInterval = currentState.preacherTickIntervalSec.coerceAtLeast(GameConfig.MIN_PREACHER_INTERVAL_SEC)
+        val initialUnconvertedInTick = currentState.unconvertedResidentsCount
+        val totalResidentsInSettlement = currentState.totalResidentsInSettlement
         var currentUnconverted = currentState.unconvertedResidentsCount
         var currentConverted = currentState.convertedFollowersCount
         var currentRunConverted = currentState.totalRunConvertedResidents
@@ -198,6 +200,9 @@ class GameEngine(
             currentSettlementFollowers = currentConverted
         )
 
+        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
+            (totalResidentsInSettlement > 0L && initialUnconvertedInTick == totalResidentsInSettlement && currentUnconverted == 0L)
+
         _gameState.value = currentState.copy(
             money = newMoney,
             faith = newFaith,
@@ -209,6 +214,7 @@ class GameEngine(
             followerIncomeProgressSec = newFollowerProgress,
             preacherIncomeProgressSec = newPreacherProgress,
             laneReplenishmentProgressSec = newReplenishmentProgress,
+            hasConvertedEntireSettlementInOneGo = convertedEntireSettlementInOneGo,
             lastConvertedLane = lastConvertedLane,
             lastConvertedLanes = if (convertedLanesThisTick.isNotEmpty()) {
                 if (currentUnconverted >= 5L) convertedLanesThisTick.distinct() else convertedLanesThisTick
@@ -259,6 +265,8 @@ class GameEngine(
             return
         }
 
+        val initialUnconverted = currentState.unconvertedResidentsCount
+        val totalResidents = currentState.totalResidentsInSettlement
         val currentLaneCounts = getOrInitLaneCounts(currentState)
         val availableInLane = currentLaneCounts.getOrElse(laneIndex) { 0L }
         if (availableInLane <= 0L) return
@@ -312,12 +320,16 @@ class GameEngine(
                 currentSettlementFollowers = newConverted
             )
 
+            val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
+                (totalResidents > 0L && initialUnconverted == totalResidents && newUnconverted == 0L)
+
             _gameState.value = currentState.copy(
                 unconvertedResidentsCount = newUnconverted,
                 convertedFollowersCount = newConverted,
                 totalRunConvertedResidents = newRunConverted,
                 totalAllTimeConvertedResidents = newAllTimeConverted,
                 activePreachersCount = updatedActivePreachers,
+                hasConvertedEntireSettlementInOneGo = convertedEntireSettlementInOneGo,
                 lastConvertedLane = laneIndex,
                 lastConvertedLanes = if (newUnconverted >= 5L) listOf(laneIndex) else convertedLanesThisTap,
                 conversionEventId = currentState.conversionEventId + 1,
@@ -682,7 +694,9 @@ class GameEngine(
         val (moneyReward, faithReward) = GameConfig.calculateSacrificeReward(
             followersCount = currentFollowers,
             settlementLevel = currentLevel,
-            sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus
+            sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,
+            sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
+            sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus
         )
 
         // R'lyeh Portal bonus follower retention (1% per portal up to max 25%)
@@ -820,12 +834,16 @@ class GameEngine(
 
         if (result.simulatedTimeSec <= 0.0) return
 
+        val initialUnconverted = currentState.unconvertedResidentsCount
+        val totalResidents = currentState.totalResidentsInSettlement
         val newMoney = currentState.money + result.addedMoney
         val newFaith = currentState.faith + result.addedFaith
         val newConverted = currentState.convertedFollowersCount + result.newlyConvertedFollowers
         val newUnconverted = (currentState.unconvertedResidentsCount - result.newlyConvertedFollowers).coerceAtLeast(0L)
         val newRunConverted = currentState.totalRunConvertedResidents + result.newlyConvertedFollowers
         val newAllTimeConverted = currentState.totalAllTimeConvertedResidents + result.newlyConvertedFollowers
+        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
+            (totalResidents > 0L && initialUnconverted == totalResidents && newUnconverted == 0L)
 
         val newActivePreachers = PreacherManager.getActivePreacherCount(
             unlockedPreachersCount = currentState.unlockedPreachersCount,
@@ -872,6 +890,7 @@ class GameEngine(
             totalRunConvertedResidents = newRunConverted,
             totalAllTimeConvertedResidents = newAllTimeConverted,
             activePreachersCount = newActivePreachers,
+            hasConvertedEntireSettlementInOneGo = convertedEntireSettlementInOneGo,
             laneResidentsCount = replenishedLaneCounts,
             activeResidents = syncedActiveResidents
         )
@@ -896,6 +915,8 @@ class GameEngine(
         var followerInterval = GameConfig.INITIAL_FOLLOWER_INTERVAL_SEC
         var preacherInterval = GameConfig.INITIAL_PREACHER_INTERVAL_SEC
         var sacrificeBonus = 1.0
+        var sacrificeMoneyBonus = 1.0
+        var sacrificeFaithBonus = 1.0
 
         var superPreachers = 0
         var superPreacherLanes = 2
@@ -910,6 +931,7 @@ class GameEngine(
                 UpgradeEffectType.TAP_WORSHIP_POWER -> tapPowerBase += up.totalEffectValue
                 UpgradeEffectType.LANE_CAPACITY -> laneCapBase += up.totalEffectValue.toInt()
                 UpgradeEffectType.FAITH_YIELD_MULTIPLIER -> faithYieldMult += up.totalEffectValue
+                UpgradeEffectType.SACRIFICE_FAITH_YIELD_MULTIPLIER -> sacrificeFaithBonus += up.totalEffectValue
 
                 // Supernatural
                 UpgradeEffectType.MULTI_TARGET_PER_TAP -> multiTargetBase += up.totalEffectValue.toInt()
@@ -918,6 +940,7 @@ class GameEngine(
                 UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION -> followerInterval = (followerInterval - up.totalEffectValue).coerceAtLeast(GameConfig.MIN_FOLLOWER_INTERVAL_SEC)
                 UpgradeEffectType.PREACHER_INTERVAL_REDUCTION -> preacherInterval = (preacherInterval - up.totalEffectValue).coerceAtLeast(GameConfig.MIN_PREACHER_INTERVAL_SEC)
                 UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER -> sacrificeBonus += up.totalEffectValue
+                UpgradeEffectType.SACRIFICE_MONEY_YIELD_MULTIPLIER -> sacrificeMoneyBonus += up.totalEffectValue
 
                 // Eldritch
                 UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER -> tapPowerMultLevel += up.currentLevel
@@ -963,6 +986,8 @@ class GameEngine(
             followerTickIntervalSec = finalFollowerInterval,
             preacherTickIntervalSec = preacherInterval,
             sacrificeMultiplierBonus = sacrificeBonus,
+            sacrificeMoneyMultiplierBonus = sacrificeMoneyBonus,
+            sacrificeFaithMultiplierBonus = sacrificeFaithBonus,
             superPreachersCount = superPreachers,
             superPreacherLanesCount = superPreacherLanes,
             superPreacherBonusPerNormal = superPreacherBonusPerNormal,
@@ -1125,6 +1150,7 @@ class GameEngine(
                 "a_brunch_time" -> currentState.maxRunFollowersAtSummon >= 1_000_000L
                 "a_world_is_mine" -> currentState.maxRunFollowersAtSummon >= 8_000_000_000L
                 "a_threes_a_crowd" -> currentState.superPreachersCount >= 3
+                "a_that_was_fast" -> currentState.hasConvertedEntireSettlementInOneGo
                 else -> false
             }
 
@@ -1186,6 +1212,7 @@ class GameEngine(
             compoundItems = loaded.compoundItems,
             quests = loaded.quests,
             achievements = loaded.achievements,
+            hasConvertedEntireSettlementInOneGo = loaded.hasConvertedEntireSettlementInOneGo,
             maxWorldlyUpgradeCostPaid = loaded.maxWorldlyUpgradeCostPaid,
             maxRunFollowersAtSummon = loaded.maxRunFollowersAtSummon,
             totalSacrificesCount = loaded.totalSacrifices,

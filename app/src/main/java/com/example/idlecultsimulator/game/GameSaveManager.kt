@@ -29,6 +29,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_QUEST_PROGRESS_PREFIX = "quest_progress_"
         private const val KEY_ACHIEVEMENT_UNLOCKED_PREFIX = "achievement_unlocked_"
         private const val KEY_ACHIEVEMENT_TIMESTAMP_PREFIX = "achievement_timestamp_"
+        private const val KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO = "has_converted_entire_settlement_in_one_go"
         private const val KEY_MAX_WORLDLY_UPGRADE_COST = "max_worldly_upgrade_cost"
         private const val KEY_MAX_RUN_FOLLOWERS_AT_SUMMON = "max_run_followers_at_summon"
         private const val KEY_TOTAL_SACRIFICES = "total_sacrifices"
@@ -122,6 +123,7 @@ class GameSaveManager(context: Context) {
                 putBoolean("$KEY_ACHIEVEMENT_UNLOCKED_PREFIX${achievement.id}", achievement.isUnlocked)
                 putLong("$KEY_ACHIEVEMENT_TIMESTAMP_PREFIX${achievement.id}", achievement.unlockedTimestamp)
             }
+            putBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, state.hasConvertedEntireSettlementInOneGo)
             putString(KEY_MAX_WORLDLY_UPGRADE_COST, state.maxWorldlyUpgradeCostPaid.toString())
             putLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, state.maxRunFollowersAtSummon)
         }
@@ -156,6 +158,7 @@ class GameSaveManager(context: Context) {
 
         val savedMaxWorldlyCost = prefs.getString(KEY_MAX_WORLDLY_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
         val savedMaxRunFollowersAtSummon = prefs.getLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, 0L)
+        val hasConvertedEntireSettlementInOneGo = prefs.getBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, false)
 
         val defaultUpgrades = GameConfig.createDefaultUpgrades()
         defaultUpgrades.forEach { upgrade ->
@@ -215,6 +218,7 @@ class GameSaveManager(context: Context) {
             compoundItems = defaultItems,
             quests = defaultQuests,
             achievements = defaultAchievements,
+            hasConvertedEntireSettlementInOneGo = hasConvertedEntireSettlementInOneGo,
             maxWorldlyUpgradeCostPaid = calculatedMaxWorldlyCost,
             maxRunFollowersAtSummon = savedMaxRunFollowersAtSummon,
             totalSacrifices = totalSacrifices,
@@ -254,6 +258,7 @@ class GameSaveManager(context: Context) {
         val compoundItems: List<CompoundItem>,
         val quests: List<Quest>,
         val achievements: List<Achievement>,
+        val hasConvertedEntireSettlementInOneGo: Boolean = false,
         val maxWorldlyUpgradeCostPaid: Double,
         val maxRunFollowersAtSummon: Long,
         val totalSacrifices: Long,

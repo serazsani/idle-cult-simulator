@@ -111,7 +111,7 @@ fun UpgradeCard(
                 modifier = Modifier.weight(1.0f)
             ) {
                 Text(
-                    text = "${upgrade.name} (Lvl ${upgrade.currentLevel})",
+                    text = "${upgrade.name} (${upgrade.currentLevel})",
                     color = currencyColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,

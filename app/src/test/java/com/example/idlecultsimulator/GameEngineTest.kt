@@ -552,10 +552,10 @@ class GameEngineTest {
         assertEquals(emptyList<String>(), engine.evaluateQuests())
         assertEquals(0, engine.gameState.value.compoundItems.find { it.id == "chest" }!!.count)
 
-        // Set state: Level 4 settlement, 3 preachers unlocked, compound unlocked (10 eldritch points)
+        // Set state: Level 6 settlement, 3 preachers unlocked, compound unlocked (10 eldritch points)
         setGameState(engine, state.copy(
             eldritchPoints = 10L,
-            settlementLevel = 4,
+            settlementLevel = 6,
             unlockedPreachersCount = 3
         ))
 
@@ -743,21 +743,19 @@ class GameEngineTest {
         assertEquals(800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(5))
         assertEquals(46.8945, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(5), 0.001)
 
-        // Level 6: Tier 1 (scale factors 2.1 for residents, 1.80 for worship)
-        // 800 * 2.1 = 1680 residents
-        // 46.89453125 * 1.80 = 84.41015625 max worship
-        assertEquals(1680L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
-        assertEquals(84.4101, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
+        // Level 6: Tier 1 (scale factors 2.25 for residents, 1.85 for worship)
+        // 800 * 2.25 = 1800 residents
+        // 46.89453125 * 1.85 = 86.7548828125 max worship
+        assertEquals(1800L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
+        assertEquals(86.7549, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
 
-        // Level 10: 32672.8 -> 32673 residents, 886.104 max worship
-        assertEquals(32673L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
-        assertEquals(886.104, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
+        // Level 10
+        assertEquals(46132L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
+        assertEquals(1016.2039, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
 
-        // Level 11: Tier 2 (scale factors 2.2 for residents, 1.85 for worship)
-        // 32672.808 * 2.2 = 71880.1776 -> 71880 residents
-        // 886.10405625 * 1.85 = 1639.2925 max worship
-        assertEquals(71880L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
-        assertEquals(1639.2925, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
+        // Level 11: Tier 2 (scale factors 2.5 for residents, 1.95 for worship)
+        assertEquals(115330L, com.example.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
+        assertEquals(1981.5975, com.example.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
     }
 
     @Test
@@ -768,7 +766,7 @@ class GameEngineTest {
         val state = engine.gameState.value
         setGameState(engine, state.copy(
             eldritchPoints = 10L,
-            settlementLevel = 10 // Reaches Level 10 (triggers Sightseeing Level 1 target=4, Level 2 target=7, Level 3 target=10)
+            settlementLevel = 16 // Reaches Level 16 (triggers Sightseeing Level 1 target=6, Level 2 target=11, Level 3 target=16)
         ))
         engine.buyUpgrade("e_unlock_compound")
 
@@ -1238,6 +1236,82 @@ class GameEngineTest {
 
         assertTrue(brunchAch.isUnlocked)
         assertTrue(worldAch.isUnlocked)
+    }
+
+    @Test
+    fun testAchievementThatWasFast() {
+        // 1. Partial conversion does not unlock "That was fast"
+        val engine1 = GameEngine()
+        engine1.tapLane(0)
+        val toasts1 = engine1.evaluateAchievements()
+        val ach1 = engine1.gameState.value.achievements.find { it.id == "a_that_was_fast" }!!
+        assertFalse(ach1.isUnlocked)
+        assertFalse(toasts1.any { it.contains("That was fast") })
+
+        // 2. Converting entire settlement in one go unlocks "That was fast" (+5 chests)
+        val engine2 = GameEngine()
+        val totalResidents = engine2.gameState.value.totalResidentsInSettlement
+        setGameState(engine2, engine2.gameState.value.copy(
+            laneCapacity = totalResidents.toInt(),
+            laneResidentsCount = listOf(totalResidents, 0L, 0L, 0L, 0L, 0L),
+            multiTargetCount = totalResidents.toInt(),
+            worshipPerTap = 100.0,
+            currentMaxWorship = 5.0
+        ))
+        engine2.tapLane(0)
+        assertEquals(0L, engine2.gameState.value.unconvertedResidentsCount)
+        assertTrue(engine2.gameState.value.hasConvertedEntireSettlementInOneGo)
+
+        val toasts2 = engine2.evaluateAchievements()
+        val ach2 = engine2.gameState.value.achievements.find { it.id == "a_that_was_fast" }!!
+        assertTrue(ach2.isUnlocked)
+        assertEquals(5, ach2.rewardChests)
+        assertTrue(toasts2.any { it.contains("That was fast") })
+        val chests = engine2.gameState.value.compoundItems.find { it.id == "chest" }?.count ?: 0
+        assertEquals(9, chests) // 1 (Baby Steps) + 3 (Teleconversion) + 5 (That was fast) = 9
+    }
+
+    @Test
+    fun testSacrificeYieldUpgrades() {
+        val engine = GameEngine()
+
+        // Verify initial sacrifice yield multiplier bonuses are 1.0
+        assertEquals(1.0, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
+        assertEquals(1.0, engine.gameState.value.sacrificeMoneyMultiplierBonus, 0.001)
+
+        // Give money and buy Worldly upgrade for sacrifice faith yield (w_sacrifice_faith_yield)
+        val state1 = engine.gameState.value
+        setGameState(engine, state1.copy(money = 100.0))
+
+        assertTrue(engine.buyUpgrade("w_sacrifice_faith_yield"))
+        assertEquals(1.25, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
+        assertEquals(1.0, engine.gameState.value.sacrificeMoneyMultiplierBonus, 0.001)
+
+        // Give faith and buy Supernatural upgrade for sacrifice money yield (s_sacrifice_money_yield)
+        val state2 = engine.gameState.value
+        setGameState(engine, state2.copy(faith = 100.0))
+
+        assertTrue(engine.buyUpgrade("s_sacrifice_money_yield"))
+        assertEquals(1.25, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
+        assertEquals(1.25, engine.gameState.value.sacrificeMoneyMultiplierBonus, 0.001)
+
+        // Set state to ready for sacrifice (50 followers converted, settlement level 1)
+        val state3 = engine.gameState.value
+        setGameState(engine, state3.copy(
+            convertedFollowersCount = 50L,
+            unconvertedResidentsCount = 0L,
+            money = 0.0,
+            faith = 0.0
+        ))
+
+        assertTrue(engine.gameState.value.canSacrifice)
+        assertTrue(engine.sacrificeSettlement())
+
+        // Base sacrifice rewards for 50 followers at Lvl 1: Money = 50 * 2.0 = 100.0, Faith = 50 * 1.0 = 50.0
+        // With 1.25x money bonus: Money payout = 100.0 * 1.25 = 125.0
+        // With 1.25x faith bonus: Faith payout = 50.0 * 1.25 = 62.5
+        assertEquals(125.0, engine.gameState.value.money, 0.001)
+        assertEquals(62.5, engine.gameState.value.faith, 0.001)
     }
 }
 

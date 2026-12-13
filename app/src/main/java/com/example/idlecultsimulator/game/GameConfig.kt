@@ -92,11 +92,13 @@ object GameConfig {
     fun calculateSacrificeReward(
         followersCount: Long,
         settlementLevel: Int,
-        sacrificeMultiplierBonus: Double = 1.0
+        sacrificeMultiplierBonus: Double = 1.0,
+        sacrificeMoneyMultiplierBonus: Double = 1.0,
+        sacrificeFaithMultiplierBonus: Double = 1.0
     ): Pair<Double, Double> {
         val levelMultiplier = SACRIFICE_REWARD_SCALING_FACTOR.pow((settlementLevel - 1).coerceAtLeast(0))
-        val moneyReward = followersCount * BASE_SACRIFICE_MONEY_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus
-        val faithReward = followersCount * BASE_SACRIFICE_FAITH_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus
+        val moneyReward = followersCount * BASE_SACRIFICE_MONEY_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus
+        val faithReward = followersCount * BASE_SACRIFICE_FAITH_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus
         return Pair(moneyReward, faithReward)
     }
 
@@ -108,7 +110,7 @@ object GameConfig {
             // 1. Worldly Upgrades ($)
             Upgrade(
                 id = "w_tap_power",
-                name = "Our Lord and Savior Cthulhu",
+                name = "Our Lord and Savior",
                 description = "+1.0 Worship added per tap",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.TAP_WORSHIP_POWER,
@@ -138,6 +140,28 @@ object GameConfig {
                 costMultiplier = 1.50,
                 effectValuePerLevel = 0.50,
                 maxLevel = 500
+            ),
+            Upgrade(
+                id = "w_sacrifice_faith_yield",
+                name = "Harvest season",
+                description = "+25% Sacrifice faith yield",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.SACRIFICE_FAITH_YIELD_MULTIPLIER,
+                baseCost = 50.0,
+                costMultiplier = 1.80,
+                effectValuePerLevel = 0.25,
+                maxLevel = 500
+            ),
+            Upgrade(
+                id = "s_preacher_speed",
+                name = "Better pamphlets",
+                description = "-0.10s Preacher conversion tick interval",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
+                baseCost = 50.0,
+                costMultiplier = 2.50,
+                effectValuePerLevel = 0.10,
+                maxLevel = 20
             ),
 
             // 2. Supernatural Upgrades (✧)
@@ -176,7 +200,7 @@ object GameConfig {
             ),
             Upgrade(
                 id = "s_follower_speed",
-                name = "Spend like there's no tomorrow!",
+                name = "Spend like no tomorrow!",
                 description = "-0.10s Follower income interval",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
@@ -186,22 +210,22 @@ object GameConfig {
                 maxLevel = 20
             ),
             Upgrade(
-                id = "s_preacher_speed",
-                name = "Better pamphlets",
-                description = "-0.10s Preacher conversion tick interval",
-                category = UpgradeCategory.WORLDLY,
-                effectType = UpgradeEffectType.PREACHER_INTERVAL_REDUCTION,
-                baseCost = 50.0,
-                costMultiplier = 2.50,
-                effectValuePerLevel = 0.10,
-                maxLevel = 20
-            ),
-            Upgrade(
                 id = "s_sacrifice_yield",
                 name = "Leftovers",
-                description = "+25% Sacrifice reward yield",
+                description = "+10% all Sacrifice yield",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
+                baseCost = 50.0,
+                costMultiplier = 1.80,
+                effectValuePerLevel = 0.1,
+                maxLevel = 500
+            ),
+            Upgrade(
+                id = "s_sacrifice_money_yield",
+                name = "Empty pockets",
+                description = "+25% Sacrifice money yield",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.SACRIFICE_MONEY_YIELD_MULTIPLIER,
                 baseCost = 50.0,
                 costMultiplier = 1.80,
                 effectValuePerLevel = 0.25,
@@ -498,6 +522,12 @@ object GameConfig {
                 name = "Three's a crowd",
                 description = "Have 3 Super Preachers",
                 rewardChests = 3
+            ),
+            Achievement(
+                id = "a_that_was_fast",
+                name = "That was fast",
+                description = "Convert an entire settlement in one go",
+                rewardChests = 5
             )
         )
     }

@@ -257,6 +257,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 compoundItems = com.example.idlecultsimulator.game.GameConfig.createDefaultCompoundItems(),
                 quests = com.example.idlecultsimulator.game.GameConfig.createDefaultQuests(),
                 achievements = com.example.idlecultsimulator.game.GameConfig.createDefaultAchievements(),
+                hasConvertedEntireSettlementInOneGo = false,
                 maxWorldlyUpgradeCostPaid = 0.0,
                 maxRunFollowersAtSummon = 0L,
                 totalSacrifices = 0L,

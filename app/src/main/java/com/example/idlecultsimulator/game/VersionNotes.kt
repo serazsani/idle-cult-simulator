@@ -56,6 +56,14 @@ object VersionNotes {
                 "Updated settlement scaling",
                 "Quests balancing"
             )
+        ),
+        VersionNote(
+            version = "1.07",
+            notes = listOf(
+                "Updated some upgrades",
+                "Two new upgrades",
+                "New achievement"
+            )
         )
     )
 
