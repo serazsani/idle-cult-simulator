@@ -302,12 +302,23 @@ object GameConfig {
             Upgrade(
                 id = "e_global_multiplier",
                 name = "Ph'nglui mglw'nafh",
-                description = "+100% Global Money & Faith gain multiplier",
+                description = "+50% Global Money & Faith gain multiplier",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER,
                 baseCost = 2.0,
                 costMultiplier = 2.5,
-                effectValuePerLevel = 1.00,
+                effectValuePerLevel = 0.50,
+                maxLevel = 100
+            ),
+            Upgrade(
+                id = "e_faith_multiplier",
+                name = "It's really real",
+                description = "+50% Faith gain multiplier",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
+                baseCost = 1.5,
+                costMultiplier = 1.8,
+                effectValuePerLevel = 0.50,
                 maxLevel = 100
             ),
             Upgrade(

@@ -310,15 +310,23 @@ fun TownCanvasView(
             }
         }
 
-        // 4. Draw Central Preachers & Super Preachers
-        val normalPreachersCount = gameState.activePreachersCount.coerceAtMost(10)
-        val superPreachersCount = gameState.superPreachersCount.coerceAtMost(5)
-        val totalVisualPreachers = (normalPreachersCount + superPreachersCount).coerceAtMost(12)
+        // 4. Draw Central Preachers & Super Preachers (5x5 grid, max 25)
+        val maxVisualPreachers = 25
+        val superPreachersCount = gameState.superPreachersCount.coerceAtMost(maxVisualPreachers)
+        val normalPreachersCount = gameState.activePreachersCount.coerceAtMost(maxVisualPreachers - superPreachersCount)
+        val totalVisualPreachers = (normalPreachersCount + superPreachersCount).coerceAtMost(maxVisualPreachers)
 
         if (totalVisualPreachers > 0) {
             val centerX = bgRect.left + bgRect.width() * 0.5f
             val centerY = bgRect.top + bgRect.height() * 0.50f
             val isPreaching = gameState.preacherIncomeProgressSec < 0.5f
+
+            // Preacher frames are 48x48 whereas resident/follower frames are 32x32.
+            // Scaling by 1.5 (48/32) makes preacher pixels 1:1 visually matching resident/follower size.
+            val preacherScale = spriteScale * 1.25f
+            val gridStep = spriteScale * 0.38f
+            val cols = 5
+            val totalRows = (totalVisualPreachers + cols - 1) / cols
 
             var renderedCount = 0
 
@@ -330,18 +338,22 @@ fun TownCanvasView(
                     val frameIndex = (animTimeSec * 6f).toInt() % frameCount
                     val srcRect = getFrameSrcRect(pBmp, frameIndex, frameCount)
 
-                    val offsetX = ((renderedCount % 4) - 1.5f) * (spriteScale * 0.28f)
-                    val offsetY = ((renderedCount / 4) - 1.0f) * (spriteScale * 0.28f)
+                    val row = renderedCount / cols
+                    val col = renderedCount % cols
+                    val itemsInRow = minOf(cols, totalVisualPreachers - row * cols)
+
+                    val offsetX = (col - (itemsInRow - 1) / 2.0f) * gridStep
+                    val offsetY = (row - (totalRows - 1) / 2.0f) * gridStep
 
                     val px = centerX + offsetX
                     val py = centerY + offsetY
 
                     drawIntoCanvas { canvas ->
                         val dstRect = RectF(
-                            px - spriteScale / 2f,
-                            py - spriteScale / 2f,
-                            px + spriteScale / 2f,
-                            py + spriteScale / 2f
+                            px - preacherScale / 2f,
+                            py - preacherScale / 2f,
+                            px + preacherScale / 2f,
+                            py + preacherScale / 2f
                         )
                         canvas.nativeCanvas.drawBitmap(pBmp, srcRect, dstRect, null)
                     }
@@ -357,18 +369,22 @@ fun TownCanvasView(
                     val frameIndex = (animTimeSec * 6f).toInt() % frameCount
                     val srcRect = getFrameSrcRect(spBmp, frameIndex, frameCount)
 
-                    val offsetX = ((renderedCount % 4) - 1.5f) * (spriteScale * 0.28f)
-                    val offsetY = ((renderedCount / 4) - 1.0f) * (spriteScale * 0.28f)
+                    val row = renderedCount / cols
+                    val col = renderedCount % cols
+                    val itemsInRow = minOf(cols, totalVisualPreachers - row * cols)
+
+                    val offsetX = (col - (itemsInRow - 1) / 2.0f) * gridStep
+                    val offsetY = (row - (totalRows - 1) / 2.0f) * gridStep
 
                     val px = centerX + offsetX
                     val py = centerY + offsetY
 
                     drawIntoCanvas { canvas ->
                         val dstRect = RectF(
-                            px - spriteScale / 2f,
-                            py - spriteScale / 2f,
-                            px + spriteScale / 2f,
-                            py + spriteScale / 2f
+                            px - preacherScale / 2f,
+                            py - preacherScale / 2f,
+                            px + preacherScale / 2f,
+                            py + preacherScale / 2f
                         )
                         canvas.nativeCanvas.drawBitmap(spBmp, srcRect, dstRect, null)
                     }
