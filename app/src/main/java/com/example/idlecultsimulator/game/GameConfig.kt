@@ -42,7 +42,7 @@ object GameConfig {
     private fun getResidentScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
         val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
-        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.2) + (advancedTier * 0.05)
+        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.2) + (advancedTier * 0.1)
     }
 
     /**
