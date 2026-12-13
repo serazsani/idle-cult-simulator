@@ -14,6 +14,7 @@ enum class UpgradeEffectType {
     LANE_CAPACITY,                 // Increases max queue size per lane
     FAITH_YIELD_MULTIPLIER,        // Money spent to increase Faith generation
     SACRIFICE_FAITH_YIELD_MULTIPLIER, // Money spent to increase Sacrifice Faith yield
+    SLIPPERY_COINS,                // Follower tick double resource chance
 
     // Supernatural (✧)
     MULTI_TARGET_PER_TAP,          // Increases residents converted per tap/action
@@ -23,6 +24,7 @@ enum class UpgradeEffectType {
     PREACHER_INTERVAL_REDUCTION,   // Reduces seconds per preacher conversion tick
     SACRIFICE_YIELD_MULTIPLIER,    // Increases Money/Faith lump-sum payout on sacrifice
     SACRIFICE_MONEY_YIELD_MULTIPLIER, // Faith spent to increase Sacrifice Money yield
+    BRING_YOUR_MOM,                // Preacher tick extra conversion chance
 
     // Eldritch Gifts (✦)
     SUPER_PREACHER_COUNT,          // Unlocks Super Preachers (1 to 5 max)

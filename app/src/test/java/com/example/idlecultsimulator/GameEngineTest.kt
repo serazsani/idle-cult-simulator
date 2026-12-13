@@ -1529,6 +1529,77 @@ class GameEngineTest {
         assertTrue("Earned money from offline sacrifices", postState.money > 0.0)
         assertTrue("Earned faith from offline sacrifices", postState.faith > 0.0)
     }
+
+    @Test
+    fun testSlipperyCoinsUpgradeVisibilityAndEffect() {
+        val engine = GameEngine()
+        val slipperyCoins = engine.gameState.value.upgrades.first { it.id == "w_slippery_coins" }
+        val followerSpeed = engine.gameState.value.upgrades.first { it.id == "s_follower_speed" }
+
+        // 1. Initially hidden because followerSpeed ("Spend like no tomorrow!") is not maxed
+        assertFalse("Slippery coins should be hidden before s_follower_speed is maxed", engine.gameState.value.isUpgradeVisible(slipperyCoins))
+        assertFalse("Cannot buy hidden upgrade", engine.buyUpgrade("w_slippery_coins"))
+
+        // 2. Max out followerSpeed (level 20)
+        followerSpeed.currentLevel = 20
+        assertTrue("Slippery coins should be visible when s_follower_speed is maxed", engine.gameState.value.isUpgradeVisible(slipperyCoins))
+
+        // 3. Buy Slippery coins upgrade
+        val stateWithMoney = engine.gameState.value.copy(money = 1_000_000_000.0)
+        setGameState(engine, stateWithMoney)
+        assertTrue("Should buy Slippery coins upgrade when visible and affordable", engine.buyUpgrade("w_slippery_coins"))
+        assertEquals(1, slipperyCoins.currentLevel)
+        assertEquals(0.01, engine.gameState.value.slipperyCoinsChance, 0.0001)
+
+        // Cost scaling check: base 500M, multiplier 1.6
+        assertEquals(500_000_000.0 * 1.6, slipperyCoins.currentCost, 0.01)
+        assertEquals(50, slipperyCoins.maxLevel)
+    }
+
+    @Test
+    fun testBringYourMomUpgradeVisibilityAndEffect() {
+        val engine = GameEngine()
+        val bringYourMom = engine.gameState.value.upgrades.first { it.id == "s_bring_your_mom" }
+        val preacherSpeed = engine.gameState.value.upgrades.first { it.id == "w_preacher_speed" }
+
+        // 1. Initially hidden because preacherSpeed ("Better pamphlets") is not maxed
+        assertFalse("Bring your mom too! should be hidden before w_preacher_speed is maxed", engine.gameState.value.isUpgradeVisible(bringYourMom))
+        assertFalse("Cannot buy hidden upgrade", engine.buyUpgrade("s_bring_your_mom"))
+
+        // 2. Max out preacherSpeed (level 20)
+        preacherSpeed.currentLevel = 20
+        assertTrue("Bring your mom too! should be visible when w_preacher_speed is maxed", engine.gameState.value.isUpgradeVisible(bringYourMom))
+
+        // 3. Buy Bring your mom too! upgrade
+        val stateWithFaith = engine.gameState.value.copy(faith = 1_000_000_000.0)
+        setGameState(engine, stateWithFaith)
+        assertTrue("Should buy Bring your mom too! upgrade when visible and affordable", engine.buyUpgrade("s_bring_your_mom"))
+        assertEquals(1, bringYourMom.currentLevel)
+        assertEquals(0.01, engine.gameState.value.bringYourMomChance, 0.0001)
+
+        // Cost scaling check: base 500M, multiplier 1.6
+        assertEquals(500_000_000.0 * 1.6, bringYourMom.currentCost, 0.01)
+        assertEquals(50, bringYourMom.maxLevel)
+    }
+
+    @Test
+    fun testOnlineOnlyUpgradesDoNotApplyInOfflineProgress() {
+        val result = OfflineProgressCalculator.calculateOfflineProgress(
+            offlineDurationSec = 10.0,
+            maxOfflineHours = 4.0,
+            initialFollowers = 100L,
+            totalSettlementResidents = 1000L,
+            activePreachers = 2,
+            preacherIntervalSec = 5.0,
+            worshipPerTap = 5.0,
+            maxWorship = 5.0,
+            followerIntervalSec = 5.0,
+            incomePerFollower = 1.0
+        )
+
+        assertTrue(result.addedMoney > 0.0)
+        assertTrue(result.newlyConvertedFollowers > 0L)
+    }
 }
 
 

@@ -41,6 +41,8 @@ data class GameState(
     val sacrificeMultiplierBonus: Double = 1.0,
     val sacrificeMoneyMultiplierBonus: Double = 1.0,
     val sacrificeFaithMultiplierBonus: Double = 1.0,
+    val slipperyCoinsChance: Double = 0.0,
+    val bringYourMomChance: Double = 0.0,
     val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
     val isCompoundUnlocked: Boolean = false,
     val isAutoSacrificeUnlocked: Boolean = false,
@@ -91,6 +93,17 @@ data class GameState(
             UpgradeCategory.ELDRITCH -> 1.0
         }
         return upgrade.getCost(discountMultiplier)
+    }
+
+    /**
+     * Determines if an upgrade is unlocked and visible in the upgrade UI list.
+     */
+    fun isUpgradeVisible(upgrade: Upgrade): Boolean {
+        return when (upgrade.id) {
+            "w_slippery_coins" -> upgrades.find { it.id == "s_follower_speed" }?.isMaxed == true
+            "s_bring_your_mom" -> upgrades.find { it.id == "w_preacher_speed" }?.isMaxed == true
+            else -> true
+        }
     }
 
     val totalEffectiveFollowers: Long

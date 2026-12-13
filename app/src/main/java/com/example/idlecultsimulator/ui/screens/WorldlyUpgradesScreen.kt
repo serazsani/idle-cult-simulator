@@ -88,7 +88,7 @@ fun WorldlyUpgradesScreen(
 
             // 3. Sticky Preacher Unlock + Cost-ascending Worldly Upgrades (Maxed upgrades at bottom)
             val worldlyUpgrades = gameState.upgrades
-                .filter { it.category == UpgradeCategory.WORLDLY }
+                .filter { it.category == UpgradeCategory.WORLDLY && gameState.isUpgradeVisible(it) }
                 .sortedWith(compareBy({ it.isMaxed }, { gameState.getUpgradeCost(it) }))
 
             LazyColumn(

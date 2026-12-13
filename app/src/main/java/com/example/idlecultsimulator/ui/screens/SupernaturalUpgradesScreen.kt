@@ -85,7 +85,7 @@ fun SupernaturalUpgradesScreen(
 
             // 3. Supernatural Upgrades sorted by cost (Maxed upgrades at bottom)
             val supernaturalUpgrades = gameState.upgrades
-                .filter { it.category == UpgradeCategory.SUPERNATURAL }
+                .filter { it.category == UpgradeCategory.SUPERNATURAL && gameState.isUpgradeVisible(it) }
                 .sortedWith(compareBy({ it.isMaxed }, { gameState.getUpgradeCost(it) }))
 
             LazyColumn(

@@ -161,6 +161,17 @@ object GameConfig {
                 effectValuePerLevel = 0.10,
                 maxLevel = 20
             ),
+            Upgrade(
+                id = "w_slippery_coins",
+                name = "Slippery coins",
+                description = "1% chance/level when followers activate to double money & faith (online play only)",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.SLIPPERY_COINS,
+                baseCost = 500_000_000.0,
+                costMultiplier = 1.60,
+                effectValuePerLevel = 0.01,
+                maxLevel = 50
+            ),
 
             // 2. Supernatural Upgrades (✧)
             Upgrade(
@@ -228,6 +239,17 @@ object GameConfig {
                 costMultiplier = 1.80,
                 effectValuePerLevel = 0.25,
                 maxLevel = 500
+            ),
+            Upgrade(
+                id = "s_bring_your_mom",
+                name = "Bring your mom too!",
+                description = "1% chance/level when preachers activate to convert 10% more residents (online play only)",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.BRING_YOUR_MOM,
+                baseCost = 500_000_000.0,
+                costMultiplier = 1.60,
+                effectValuePerLevel = 0.01,
+                maxLevel = 50
             ),
 
             // 3. Eldritch Gifts (✦)

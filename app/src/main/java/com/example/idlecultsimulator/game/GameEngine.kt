@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.pow
+import kotlin.math.roundToLong
 import kotlin.random.Random
 
 /**
@@ -42,8 +43,13 @@ class GameEngine(
                     yieldPerFollower = currentState.resourcePerFollower,
                     globalMultiplier = 1.0
                 )
-                newMoney += m * currentState.finalMoneyMultiplier
-                newFaith += f * currentState.finalFaithMultiplier
+                val doubleMultiplier = if (currentState.slipperyCoinsChance > 0.0 && Random.nextDouble() < currentState.slipperyCoinsChance) {
+                    2.0
+                } else {
+                    1.0
+                }
+                newMoney += m * currentState.finalMoneyMultiplier * doubleMultiplier
+                newFaith += f * currentState.finalFaithMultiplier * doubleMultiplier
             }
         }
 
@@ -73,6 +79,8 @@ class GameEngine(
             newPreacherProgress %= preacherInterval
 
             repeat(preacherTicks) {
+                val convertedAtStartOfTick = currentConverted
+
                 // A. Normal Preachers (1 lane per preacher, fallback to next available lane if preferred is empty)
                 for (preacherIdx in 0 until activePreachers) {
                     if (currentUnconverted <= 0L) break
@@ -152,6 +160,31 @@ class GameEngine(
                                     lastConvertedLane = targetLane
                                     convertedLanesThisTick.add(targetLane)
                                     updatedLaneCounts[targetLane] = (updatedLaneCounts[targetLane] - convertedInThisAction).coerceAtLeast(0L)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // C. "Bring your mom too!" Extra Conversion Check
+                val convertedInThisTick = currentConverted - convertedAtStartOfTick
+                if (convertedInThisTick > 0L && currentUnconverted > 0L && currentState.bringYourMomChance > 0.0) {
+                    if (Random.nextDouble() < currentState.bringYourMomChance) {
+                        val extraToConvert = (convertedInThisTick * 0.10).roundToLong().coerceAtLeast(1L).coerceAtMost(currentUnconverted)
+                        if (extraToConvert > 0L) {
+                            currentUnconverted = (currentUnconverted - extraToConvert).coerceAtLeast(0L)
+                            currentConverted += extraToConvert
+                            currentRunConverted += extraToConvert
+                            currentAllTimeConverted += extraToConvert
+
+                            var remainingExtraToMark = extraToConvert
+                            for (resident in updatedResidents) {
+                                if (remainingExtraToMark <= 0L) break
+                                if (!resident.isConverted) {
+                                    resident.isConverted = true
+                                    resident.currentWorship = currentState.currentMaxWorship
+                                    convertedLanesThisTick.add(resident.laneIndex)
+                                    remainingExtraToMark--
                                 }
                             }
                         }
@@ -627,6 +660,7 @@ class GameEngine(
     fun buyUpgrade(upgradeId: String): Boolean {
         val currentState = _gameState.value
         val upgrade = currentState.upgrades.find { it.id == upgradeId } ?: return false
+        if (!currentState.isUpgradeVisible(upgrade)) return false
         if (upgrade.isMaxed) return false
 
         val cost = currentState.getUpgradeCost(upgrade)
@@ -670,7 +704,7 @@ class GameEngine(
         while (true) {
             val state = _gameState.value
             val cheapestUpgrade = state.upgrades
-                .filter { it.category == category && !it.isMaxed }
+                .filter { it.category == category && !it.isMaxed && state.isUpgradeVisible(it) }
                 .minByOrNull { state.getUpgradeCost(it) } ?: break
 
             val cost = state.getUpgradeCost(cheapestUpgrade)
@@ -975,6 +1009,8 @@ class GameEngine(
         var compoundUnlocked = false
         var autoSacrificeUnlocked = false
         var preacherBaseBonusPerPreacher = 0.0
+        var slipperyCoinsChance = 0.0
+        var bringYourMomChance = 0.0
 
         for (up in currentState.upgrades) {
             when (up.effectType) {
@@ -983,6 +1019,7 @@ class GameEngine(
                 UpgradeEffectType.LANE_CAPACITY -> laneCapBase += up.totalEffectValue.toInt()
                 UpgradeEffectType.FAITH_YIELD_MULTIPLIER -> faithYieldMult += up.totalEffectValue
                 UpgradeEffectType.SACRIFICE_FAITH_YIELD_MULTIPLIER -> sacrificeFaithBonus += up.totalEffectValue
+                UpgradeEffectType.SLIPPERY_COINS -> slipperyCoinsChance += up.totalEffectValue
 
                 // Supernatural
                 UpgradeEffectType.MULTI_TARGET_PER_TAP -> multiTargetBase += up.totalEffectValue.toInt()
@@ -992,6 +1029,7 @@ class GameEngine(
                 UpgradeEffectType.PREACHER_INTERVAL_REDUCTION -> preacherInterval = (preacherInterval - up.totalEffectValue).coerceAtLeast(GameConfig.MIN_PREACHER_INTERVAL_SEC)
                 UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER -> sacrificeBonus += up.totalEffectValue
                 UpgradeEffectType.SACRIFICE_MONEY_YIELD_MULTIPLIER -> sacrificeMoneyBonus += up.totalEffectValue
+                UpgradeEffectType.BRING_YOUR_MOM -> bringYourMomChance += up.totalEffectValue
 
                 // Eldritch
                 UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER -> tapPowerMultLevel += up.currentLevel
@@ -1011,9 +1049,9 @@ class GameEngine(
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
         tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
-        val finalWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble())
-        val finalMultiTargetCount = (multiTargetBase * 1.5.pow(multiTargetMultLevel.toDouble())).toInt()
-        val finalLaneCapacity = (laneCapBase * 1.5.pow(laneCapMultLevel.toDouble())).toInt()
+        val finalWorshipPerTap = tapPowerBase * 2.0.pow(tapPowerMultLevel.toDouble())
+        val finalMultiTargetCount = (multiTargetBase * 2.0.pow(multiTargetMultLevel.toDouble())).toInt()
+        val finalLaneCapacity = (laneCapBase * 2.0.pow(laneCapMultLevel.toDouble())).toInt()
         val newMaxWorship = GameConfig.calculateMaxWorship(currentState.settlementLevel, worshipRedPct)
 
         // Apply Cult Merch reduction (-0.01s per merch, up to 20 merch = -0.20s, min floor 0.30s)
@@ -1044,6 +1082,8 @@ class GameEngine(
             sacrificeMultiplierBonus = sacrificeBonus,
             sacrificeMoneyMultiplierBonus = sacrificeMoneyBonus,
             sacrificeFaithMultiplierBonus = sacrificeFaithBonus,
+            slipperyCoinsChance = slipperyCoinsChance,
+            bringYourMomChance = bringYourMomChance,
             superPreachersCount = superPreachers,
             superPreacherLanesCount = superPreacherLanes,
             superPreacherBonusPerNormal = superPreacherBonusPerNormal,
