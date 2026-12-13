@@ -605,6 +605,7 @@ class GameEngine(
             unlockedPreachersCount = newUnlocked,
             activePreachersCount = newActive
         )
+        recalculateUpgradeEffects()
         return true
     }
 
@@ -770,6 +771,7 @@ class GameEngine(
             laneResidentsCount = newLaneCounts,
             activeResidents = newResidentsPool
         )
+        recalculateUpgradeEffects()
 
         return true
     }
@@ -963,6 +965,7 @@ class GameEngine(
         var offlineHours = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS
         var globalMultiplier = 1.0
         var compoundUnlocked = false
+        var preacherBaseBonusPerPreacher = 0.0
 
         for (up in currentState.upgrades) {
             when (up.effectType) {
@@ -991,8 +994,12 @@ class GameEngine(
                 UpgradeEffectType.OFFLINE_TIME_CAP_HOURS -> offlineHours = (offlineHours + up.totalEffectValue).coerceAtMost(GameConfig.MAX_OFFLINE_TIME_CAP_HOURS)
                 UpgradeEffectType.GLOBAL_INCOME_MULTIPLIER -> globalMultiplier += up.totalEffectValue
                 UpgradeEffectType.UNLOCK_COMPOUND -> compoundUnlocked = up.currentLevel >= 1
+                UpgradeEffectType.PREACHER_BASE_CONVERSION_BONUS -> preacherBaseBonusPerPreacher += up.totalEffectValue
             }
         }
+
+        val totalPreachers = currentState.unlockedPreachersCount + superPreachers
+        tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
         val finalWorshipPerTap = tapPowerBase * 2.0.pow(tapPowerMultLevel.toDouble())
         val finalMultiTargetCount = (multiTargetBase * 2.0.pow(multiTargetMultLevel.toDouble())).toInt()

@@ -142,6 +142,53 @@ class GameEngineTest {
     }
 
     @Test
+    fun testLittleHelpersEldritchUpgrade() {
+        val engine = GameEngine()
+        // Base worshipPerTap initially is 1.0
+        assertEquals(1.0, engine.gameState.value.worshipPerTap, 0.001)
+
+        val upgrade = engine.gameState.value.upgrades.first { it.id == "e_little_helpers" }
+        assertEquals("Little Helpers", upgrade.name)
+        assertEquals(25.0, upgrade.baseCost, 0.001)
+        assertEquals(2.2, upgrade.costMultiplier, 0.001)
+
+        // Give Eldritch Points
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 1000L))
+
+        // Level 1 cost = 25
+        assertEquals(25.0, engine.gameState.value.getUpgradeCost(upgrade), 0.001)
+
+        // Buy Little Helpers Level 1 with 0 preachers and 0 super preachers
+        assertTrue(engine.buyUpgrade("e_little_helpers"))
+        // Bonus per preacher = 0.5. With 0 preachers: 1.0 + 0.5 * 0 = 1.0
+        assertEquals(1.0, engine.gameState.value.worshipPerTap, 0.001)
+
+        // Unlock 1 normal preacher -> total preachers = 1. worshipPerTap becomes 1.0 + 0.5 * 1 = 1.5
+        engine.unlockNextPreacher()
+        assertEquals(1.5, engine.gameState.value.worshipPerTap, 0.001)
+
+        // Unlock 2nd normal preacher -> total preachers = 2. worshipPerTap becomes 1.0 + 0.5 * 2 = 2.0
+        engine.unlockNextPreacher()
+        assertEquals(2.0, engine.gameState.value.worshipPerTap, 0.001)
+
+        // Buy 1 Super Preacher upgrade (e_super_preacher_count) -> total preachers = 2 normal + 1 super = 3
+        assertTrue(engine.buyUpgrade("e_super_preacher_count"))
+        assertEquals(2.5, engine.gameState.value.worshipPerTap, 0.001)
+
+        // Buy 2nd level of Little Helpers -> bonus per preacher = 1.0. worshipPerTap becomes 1.0 + 1.0 * 3 = 4.0
+        // Level 2 cost = 25 * 2.2 = 55
+        val updatedUpgrade = engine.gameState.value.upgrades.first { it.id == "e_little_helpers" }
+        assertEquals(55.0, engine.gameState.value.getUpgradeCost(updatedUpgrade), 0.001)
+        assertTrue(engine.buyUpgrade("e_little_helpers"))
+        assertEquals(4.0, engine.gameState.value.worshipPerTap, 0.001)
+
+        // Buy multiplier upgrade "Dysangelism" (e_worship_power_mult) level 1 -> 2x multiplier applied after base
+        assertTrue(engine.buyUpgrade("e_worship_power_mult"))
+        // Base = 4.0, Multiplier = 2 -> 4.0 * 2 = 8.0
+        assertEquals(8.0, engine.gameState.value.worshipPerTap, 0.001)
+    }
+
+    @Test
     fun testEldritchDoublingMultiTargetUpgrade() {
         val engine = GameEngine()
         // Base multi target count is 1

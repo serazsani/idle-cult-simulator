@@ -330,13 +330,15 @@ private fun SettlementStatisticsContent(
         ) {
             StatItem(
                 label = "Conversion Rate",
-                value = "${NumberFormatter.format(gameState.worshipPerTap, numberFormatMode)} worship",
+                value = "${NumberFormatter.format(kotlin.math.floor(gameState.worshipPerTap), numberFormatMode)} worship",
                 valueColor = FaithPurple,
                 modifier = Modifier.weight(1f)
             )
+            val totalQueueFormatted = NumberFormatter.format((gameState.laneCapacity * 6).toDouble(), numberFormatMode)
+            val laneCapFormatted = NumberFormatter.format(gameState.laneCapacity.toDouble(), numberFormatMode)
             StatItem(
                 label = "Total Lane Queue",
-                value = "${gameState.laneCapacity * 6} (${gameState.laneCapacity}/lane)",
+                value = "$totalQueueFormatted ($laneCapFormatted/lane)",
                 valueColor = Color.White,
                 modifier = Modifier.weight(1f)
             )
@@ -346,9 +348,10 @@ private fun SettlementStatisticsContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val targetCountFormatted = NumberFormatter.format(gameState.multiTargetCount.toDouble(), numberFormatMode)
             StatItem(
                 label = "Conversion Target Count",
-                value = "${gameState.multiTargetCount} resident(s)/lane",
+                value = "$targetCountFormatted resident(s)/lane",
                 valueColor = Color.White,
                 modifier = Modifier.weight(1f)
             )

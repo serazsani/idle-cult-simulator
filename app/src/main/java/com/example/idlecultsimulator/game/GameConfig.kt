@@ -375,6 +375,17 @@ object GameConfig {
                 costMultiplier = 1.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1
+            ),
+            Upgrade(
+                id = "e_little_helpers",
+                name = "Little Helpers",
+                description = "+0.5 base conversion rate per preacher & super preacher",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.PREACHER_BASE_CONVERSION_BONUS,
+                baseCost = 10.0,
+                costMultiplier = 2.2,
+                effectValuePerLevel = 0.5,
+                maxLevel = 100
             )
         )
     }
