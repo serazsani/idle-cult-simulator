@@ -894,6 +894,7 @@ class GameEngine(
             totalDailyChestsClaimed = currentState.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = currentState.lastDailyRewardClaimedTimestamp,
             isAutoSacrificeActive = currentState.isAutoSacrificeActive,
+            tutorialStep = currentState.tutorialStep,
             laneResidentsCount = newLaneCounts,
             activeResidents = newResidentsPool
         )

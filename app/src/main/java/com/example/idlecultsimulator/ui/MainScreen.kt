@@ -6,11 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -353,19 +355,24 @@ fun MainScreen(
             }
         }
 
-        // Step 5 Floating Tooltip Overlay above Tab 4
+        // Step 5 Floating Tooltip Overlay above Tab 4 (Eldritch Gifts)
         if (gameState.isStep5HighlightActive) {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = 68.dp, end = 20.dp),
-                contentAlignment = Alignment.BottomEnd
+                    .padding(bottom = 60.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
+                val totalWidth = maxWidth
+                // Tab 4 center is at ~75% of screen width (5th item out of 6 equal-width tabs)
+                val tab4CenterX = totalWidth * 0.75f
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
+                            .padding(horizontal = 16.dp)
                             .background(DarkBackground.copy(alpha = 0.95f), RoundedCornerShape(8.dp))
                             .border(2.dp, Color(0xFFFFD700), RoundedCornerShape(8.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -377,11 +384,17 @@ fun MainScreen(
                             fontSize = 13.sp
                         )
                     }
-                    Text(
-                        text = "▼",
-                        color = Color(0xFFFFD700),
-                        fontSize = 14.sp
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopStart
+                    ) {
+                        Text(
+                            text = "▼",
+                            color = Color(0xFFFFD700),
+                            fontSize = 14.sp,
+                            modifier = Modifier.offset(x = tab4CenterX - 6.dp)
+                        )
+                    }
                 }
             }
         }

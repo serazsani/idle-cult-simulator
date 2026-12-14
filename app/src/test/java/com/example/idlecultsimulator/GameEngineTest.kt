@@ -1743,6 +1743,21 @@ class GameEngineTest {
         assertFalse(engine.gameState.value.isStep5HighlightActive)
         assertFalse(engine.gameState.value.isTutorialPaused)
     }
+
+    @Test
+    fun testPrestigePreservesTutorialStep() {
+        val engine = GameEngine(initialTutorialStep = 6)
+        setGameState(engine, engine.gameState.value.copy(
+            totalRunConvertedResidents = 500L,
+            tutorialStep = 6
+        ))
+
+        assertTrue(engine.gameState.value.canPrestige)
+        assertTrue(engine.summonGreatOnePrestige())
+
+        assertEquals("Tutorial step 6 should be preserved after prestige", 6, engine.gameState.value.tutorialStep)
+        assertFalse("Tutorial should not be paused after prestige", engine.gameState.value.isTutorialPaused)
+    }
 }
 
 
