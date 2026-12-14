@@ -92,6 +92,12 @@ object VersionNotes {
             notes = listOf(
                 "Added a tutorial for new players"
             )
+        ),
+        VersionNote(
+            version = "1.12",
+            notes = listOf(
+                "Huge sacrifice yield buff!"
+            )
         )
     )
 
