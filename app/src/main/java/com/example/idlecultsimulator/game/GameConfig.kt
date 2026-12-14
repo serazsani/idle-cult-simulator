@@ -85,18 +85,19 @@ object GameConfig {
 
     /**
      * Calculates the chunk Money ($) and Faith (✧) payout when sacrificing a settlement.
-     * Payout = followersCount * baseYield * levelMultiplier * sacrificeUpgradeMultiplier
+     * Payout = followersCount * baseYield * levelMultiplier * sacrificeUpgradeMultiplier * eldritchSacrificeBonusMultiplier
      */
     fun calculateSacrificeReward(
         followersCount: Long,
         settlementLevel: Int,
         sacrificeMultiplierBonus: Double = 1.0,
         sacrificeMoneyMultiplierBonus: Double = 1.0,
-        sacrificeFaithMultiplierBonus: Double = 1.0
+        sacrificeFaithMultiplierBonus: Double = 1.0,
+        eldritchSacrificeBonusMultiplier: Double = 1.0
     ): Pair<Double, Double> {
         val levelMultiplier = SACRIFICE_REWARD_SCALING_FACTOR.pow((settlementLevel - 1).coerceAtLeast(0))
-        val moneyReward = followersCount * BASE_SACRIFICE_MONEY_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus
-        val faithReward = followersCount * BASE_SACRIFICE_FAITH_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus
+        val moneyReward = followersCount * BASE_SACRIFICE_MONEY_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus * eldritchSacrificeBonusMultiplier
+        val faithReward = followersCount * BASE_SACRIFICE_FAITH_PER_FOLLOWER * levelMultiplier * sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus * eldritchSacrificeBonusMultiplier
         return Pair(moneyReward, faithReward)
     }
 
@@ -417,6 +418,17 @@ object GameConfig {
                 costMultiplier = 1.0,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1
+            ),
+            Upgrade(
+                id = "e_profaned_be_thy_name",
+                name = "Profaned be thy name",
+                description = "+0.1% Sacrifice yield per Eldritch Point",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.SACRIFICE_ELDRITCH_RATIO,
+                baseCost = 30.0,
+                costMultiplier = 1.8,
+                effectValuePerLevel = 0.001,
+                maxLevel = 20
             )
         )
     }

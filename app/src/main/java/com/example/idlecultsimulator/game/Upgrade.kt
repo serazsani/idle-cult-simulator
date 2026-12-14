@@ -37,7 +37,8 @@ enum class UpgradeEffectType {
     LANE_CAPACITY_MULTIPLIER,      // Doubling multiplier for lane queue capacity per lane (2^level)
     UNLOCK_COMPOUND,               // Unlocks the Compound tab (single-level)
     PREACHER_BASE_CONVERSION_BONUS, // Increases base conversion rate per preacher & super preacher
-    AUTO_SACRIFICE                 // Unlocks auto-sacrifice feature when residents are fully converted
+    AUTO_SACRIFICE,                // Unlocks auto-sacrifice feature when residents are fully converted
+    SACRIFICE_ELDRITCH_RATIO       // Increases sacrifice Eldritch Point bonus ratio (+0.1% per level)
 }
 
 /**

@@ -1363,6 +1363,94 @@ class GameEngineTest {
     }
 
     @Test
+    fun testEldritchPointBonusAppliesToSacrificeYield() {
+        val engine = GameEngine()
+
+        // Give 100 total Eldritch Points obtained
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            eldritchPoints = 100L,
+            totalEldritchPointsObtained = 100L,
+            convertedFollowersCount = 50L,
+            unconvertedResidentsCount = 0L,
+            money = 0.0,
+            faith = 0.0
+        ))
+
+        // 100 EP gives +100% bonus (2.0x multiplier) at 1% base ratio per EP
+        assertEquals(2.0, engine.gameState.value.eldritchSacrificeBonusMultiplier, 0.001)
+        assertEquals(2.0, engine.gameState.value.finalSacrificeMoneyMultiplier, 0.001)
+        assertEquals(2.0, engine.gameState.value.finalSacrificeFaithMultiplier, 0.001)
+
+        assertTrue(engine.sacrificeSettlement())
+
+        // Base sacrifice rewards for 50 followers at Lvl 1: Money = 50 * 2.0 = 100.0, Faith = 50 * 1.0 = 50.0
+        // With 2.0x eldritch bonus: Money = 200.0, Faith = 100.0
+        assertEquals(200.0, engine.gameState.value.money, 0.001)
+        assertEquals(100.0, engine.gameState.value.faith, 0.001)
+    }
+
+    @Test
+    fun testProfanedBeThyNameUpgradeEffectAndCost() {
+        val engine = GameEngine()
+
+        // Find upgrade
+        val upgrade = engine.gameState.value.upgrades.find { it.id == "e_profaned_be_thy_name" }
+        assertNotNull(upgrade)
+        assertEquals("Profaned be thy name", upgrade!!.name)
+        assertEquals(30.0, upgrade.baseCost, 0.001)
+        assertEquals(1.8, upgrade.costMultiplier, 0.001)
+        assertEquals(20, upgrade.maxLevel)
+        assertEquals(0.001, upgrade.effectValuePerLevel, 0.0001)
+
+        // Set state with 1000 Eldritch Points
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            eldritchPoints = 1000L,
+            totalEldritchPointsObtained = 1000L
+        ))
+
+        // Level 0: 1000 EP at 1.0% ratio = +1000% bonus => multiplier = 11.0x
+        assertEquals(0.0, engine.gameState.value.sacrificeEldritchRatioBonus, 0.0001)
+        assertEquals(11.0, engine.gameState.value.eldritchSacrificeBonusMultiplier, 0.001)
+
+        // Buy 1 level for 30 EP
+        assertTrue(engine.buyUpgrade("e_profaned_be_thy_name"))
+        // EP should decrease by 30 => 970 EP
+        assertEquals(970L, engine.gameState.value.eldritchPoints)
+
+        // Level 1: ratio bonus is +0.1% (0.001) => total ratio 1.1% (0.011)
+        // 1000 total EP obtained at 1.1% ratio = +1100% bonus => multiplier = 12.0x
+        assertEquals(0.001, engine.gameState.value.sacrificeEldritchRatioBonus, 0.0001)
+        assertEquals(12.0, engine.gameState.value.eldritchSacrificeBonusMultiplier, 0.001)
+
+        // Next level cost: 30 * 1.8 = 54
+        val upAfter1 = engine.gameState.value.upgrades.first { it.id == "e_profaned_be_thy_name" }
+        assertEquals(1, upAfter1.currentLevel)
+        assertEquals(54.0, engine.gameState.value.getUpgradeCost(upAfter1), 0.001)
+
+        // Max out the upgrade to level 20 (level 20 cost scaling requires ~39M EP total)
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 100_000_000L))
+        var currentUp = engine.gameState.value.upgrades.first { it.id == "e_profaned_be_thy_name" }
+        while (!currentUp.isMaxed) {
+            assertTrue(engine.buyUpgrade("e_profaned_be_thy_name"))
+            currentUp = engine.gameState.value.upgrades.first { it.id == "e_profaned_be_thy_name" }
+        }
+
+        val maxedUp = engine.gameState.value.upgrades.first { it.id == "e_profaned_be_thy_name" }
+        assertEquals(20, maxedUp.currentLevel)
+        assertTrue(maxedUp.isMaxed)
+
+        // Reset points to 1000 so maxOf(totalEldritchPointsObtained, eldritchPoints) == 1000
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 1000L, totalEldritchPointsObtained = 1000L))
+
+        // Level 20: ratio bonus is +2.0% (0.02) => total ratio 3.0% (0.03)
+        // 1000 total EP obtained at 3.0% ratio = +3000% bonus => multiplier = 31.0x
+        assertEquals(0.02, engine.gameState.value.sacrificeEldritchRatioBonus, 0.0001)
+        assertEquals(31.0, engine.gameState.value.eldritchSacrificeBonusMultiplier, 0.001)
+    }
+
+    @Test
     fun testOfflineVsOnlineEquivalence() {
         val engineOnline = GameEngine()
         val engineOffline = GameEngine()

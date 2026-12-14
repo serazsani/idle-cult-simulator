@@ -41,6 +41,7 @@ data class GameState(
     val sacrificeMultiplierBonus: Double = 1.0,
     val sacrificeMoneyMultiplierBonus: Double = 1.0,
     val sacrificeFaithMultiplierBonus: Double = 1.0,
+    val sacrificeEldritchRatioBonus: Double = 0.0,
     val slipperyCoinsChance: Double = 0.0,
     val bringYourMomChance: Double = 0.0,
     val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
@@ -118,6 +119,12 @@ data class GameState(
         get() = 1.0 + (maxOf(totalEldritchPointsObtained, eldritchPoints) * 0.01)
 
     /**
+     * Sacrifice income multiplier factor (+1% base + bonus per level per total eldritch point gained).
+     */
+    val eldritchSacrificeBonusMultiplier: Double
+        get() = 1.0 + (maxOf(totalEldritchPointsObtained, eldritchPoints) * (0.01 + sacrificeEldritchRatioBonus))
+
+    /**
      * Final calculated Money multiplier including global, worldly/supernatural upgrades, and eldritch points bonus.
      */
     val finalMoneyMultiplier: Double
@@ -133,13 +140,13 @@ data class GameState(
      * Final calculated Sacrifice Money multiplier.
      */
     val finalSacrificeMoneyMultiplier: Double
-        get() = sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus
+        get() = sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus * eldritchSacrificeBonusMultiplier
 
     /**
      * Final calculated Sacrifice Faith multiplier.
      */
     val finalSacrificeFaithMultiplier: Double
-        get() = sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus
+        get() = sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus * eldritchSacrificeBonusMultiplier
 
     /**
      * Sacrifice option becomes available when all residents in the current settlement are converted.

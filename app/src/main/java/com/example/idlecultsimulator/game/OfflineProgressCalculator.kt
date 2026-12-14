@@ -52,6 +52,7 @@ object OfflineProgressCalculator {
         sacrificeMultiplierBonus: Double = 1.0,
         sacrificeMoneyMultiplierBonus: Double = 1.0,
         sacrificeFaithMultiplierBonus: Double = 1.0,
+        eldritchSacrificeBonusMultiplier: Double = 1.0,
         rlyehPortalCount: Int = 0,
         worshipReductionPct: Double = 0.0,
         isAutoSacrificeUnlocked: Boolean = false
@@ -116,7 +117,8 @@ object OfflineProgressCalculator {
                     settlementLevel = currentSettlementLevel,
                     sacrificeMultiplierBonus = sacrificeMultiplierBonus,
                     sacrificeMoneyMultiplierBonus = sacrificeMoneyMultiplierBonus,
-                    sacrificeFaithMultiplierBonus = sacrificeFaithMultiplierBonus
+                    sacrificeFaithMultiplierBonus = sacrificeFaithMultiplierBonus,
+                    eldritchSacrificeBonusMultiplier = eldritchSacrificeBonusMultiplier
                 )
                 totalMoneyGained += mReward
                 totalFaithGained += fReward

@@ -785,7 +785,8 @@ class GameEngine(
             settlementLevel = currentLevel,
             sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,
             sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
-            sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus
+            sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus,
+            eldritchSacrificeBonusMultiplier = currentState.eldritchSacrificeBonusMultiplier
         )
 
         // R'lyeh Portal bonus follower retention (1% per portal up to max 25%)
@@ -935,6 +936,7 @@ class GameEngine(
             sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,
             sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
             sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus,
+            eldritchSacrificeBonusMultiplier = currentState.eldritchSacrificeBonusMultiplier,
             rlyehPortalCount = currentState.rlyehPortalCount,
             worshipReductionPct = currentState.worshipReductionPct,
             isAutoSacrificeUnlocked = currentState.isAutoSacrificeUnlocked
@@ -1028,6 +1030,7 @@ class GameEngine(
         var preacherBaseBonusPerPreacher = 0.0
         var slipperyCoinsChance = 0.0
         var bringYourMomChance = 0.0
+        var sacrificeEldritchRatioBonus = 0.0
 
         for (up in currentState.upgrades) {
             when (up.effectType) {
@@ -1060,6 +1063,7 @@ class GameEngine(
                 UpgradeEffectType.UNLOCK_COMPOUND -> compoundUnlocked = up.currentLevel >= 1
                 UpgradeEffectType.PREACHER_BASE_CONVERSION_BONUS -> preacherBaseBonusPerPreacher += up.totalEffectValue
                 UpgradeEffectType.AUTO_SACRIFICE -> autoSacrificeUnlocked = up.currentLevel >= 1
+                UpgradeEffectType.SACRIFICE_ELDRITCH_RATIO -> sacrificeEldritchRatioBonus += up.totalEffectValue
             }
         }
 
@@ -1099,6 +1103,7 @@ class GameEngine(
             sacrificeMultiplierBonus = sacrificeBonus,
             sacrificeMoneyMultiplierBonus = sacrificeMoneyBonus,
             sacrificeFaithMultiplierBonus = sacrificeFaithBonus,
+            sacrificeEldritchRatioBonus = sacrificeEldritchRatioBonus,
             slipperyCoinsChance = slipperyCoinsChance,
             bringYourMomChance = bringYourMomChance,
             superPreachersCount = superPreachers,
