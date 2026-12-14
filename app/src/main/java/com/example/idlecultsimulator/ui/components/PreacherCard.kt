@@ -97,7 +97,7 @@ fun PreacherCard(
             // Left: Name and details
             Column(modifier = Modifier.weight(1.0f)) {
                 Text(
-                    text = "Unlock Preacher (${unlockedPreachersCount} Unlocked, ${activePreachersCount} Active)",
+                    text = "Get Preacher (${unlockedPreachersCount} Unlocked)",
                     color = MoneyYellow,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,

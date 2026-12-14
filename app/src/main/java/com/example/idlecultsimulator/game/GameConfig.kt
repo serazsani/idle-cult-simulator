@@ -164,7 +164,7 @@ object GameConfig {
             Upgrade(
                 id = "w_slippery_coins",
                 name = "Slippery coins",
-                description = "1% chance/level when followers activate to double money & faith (online play only)",
+                description = "1% chance for followers to produce double income (online only)",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.SLIPPERY_COINS,
                 baseCost = 1_500_000_000.0,
@@ -243,7 +243,7 @@ object GameConfig {
             Upgrade(
                 id = "s_bring_your_mom",
                 name = "Bring your mom too!",
-                description = "1% chance/level when preachers activate to convert 10% more residents (online play only)",
+                description = "1% chance for preachers to convert 10% more residents (online only)",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.BRING_YOUR_MOM,
                 baseCost = 1_500_000_000.0,
