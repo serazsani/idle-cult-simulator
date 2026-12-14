@@ -37,7 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlecultsimulator.game.Achievement
@@ -53,6 +57,7 @@ import com.example.idlecultsimulator.ui.theme.DarkBackground
 import com.example.idlecultsimulator.ui.theme.DarkCardBackground
 import com.example.idlecultsimulator.ui.theme.MoneyYellow
 import com.example.idlecultsimulator.ui.theme.FaithPurple
+import com.example.idlecultsimulator.ui.theme.EldritchGreen
 import java.util.Locale
 
 @Composable
@@ -354,9 +359,6 @@ private fun SettlementStatisticsContent(
     gameState: GameState,
     numberFormatMode: NumberFormatMode
 ) {
-    val moneyMultPct = gameState.finalMoneyMultiplier * 100.0
-    val faithMultPct = gameState.finalFaithMultiplier * 100.0
-
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -404,24 +406,6 @@ private fun SettlementStatisticsContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StatItem(
-                label = "Money Multiplier",
-                value = formatMultiplier(moneyMultPct, numberFormatMode),
-                valueColor = MoneyYellow,
-                modifier = Modifier.weight(1f)
-            )
-            StatItem(
-                label = "Faith Multiplier",
-                value = formatMultiplier(faithMultPct, numberFormatMode),
-                valueColor = FaithPurple,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StatItem(
                 label = "Follower Interval",
                 value = String.format(Locale.US, "%.2fs", gameState.followerTickIntervalSec),
                 valueColor = Color.White,
@@ -430,6 +414,71 @@ private fun SettlementStatisticsContent(
             StatItem(
                 label = "Preacher Interval",
                 value = String.format(Locale.US, "%.2fs", gameState.preacherTickIntervalSec),
+                valueColor = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val followerMoneyFormatted = formatMultiplier(gameState.finalMoneyMultiplier * 100.0, numberFormatMode)
+            val followerFaithFormatted = formatMultiplier(gameState.finalFaithMultiplier * 100.0, numberFormatMode)
+            val followerIncomeAnnotated = buildAnnotatedString {
+                withStyle(SpanStyle(color = MoneyYellow)) {
+                    append(followerMoneyFormatted)
+                }
+                withStyle(SpanStyle(color = Color.White)) {
+                    append(" | ")
+                }
+                withStyle(SpanStyle(color = FaithPurple)) {
+                    append(followerFaithFormatted)
+                }
+            }
+            StatItem(
+                label = "Follower Income Multi",
+                annotatedValue = followerIncomeAnnotated,
+                modifier = Modifier.weight(1f)
+            )
+
+            val sacMoneyFormatted = formatMultiplier(gameState.finalSacrificeMoneyMultiplier * 100.0, numberFormatMode)
+            val sacFaithFormatted = formatMultiplier(gameState.finalSacrificeFaithMultiplier * 100.0, numberFormatMode)
+            val sacrificeIncomeAnnotated = buildAnnotatedString {
+                withStyle(SpanStyle(color = MoneyYellow)) {
+                    append(sacMoneyFormatted)
+                }
+                withStyle(SpanStyle(color = Color.White)) {
+                    append(" | ")
+                }
+                withStyle(SpanStyle(color = FaithPurple)) {
+                    append(sacFaithFormatted)
+                }
+            }
+            StatItem(
+                label = "Sacrifice Income Multi",
+                annotatedValue = sacrificeIncomeAnnotated,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val eldritchBonusPct = gameState.occultBookCount * 2.0
+            val eldritchBonusFormatted = NumberFormatter.format(eldritchBonusPct, numberFormatMode)
+            StatItem(
+                label = "Eldritch Point Bonus",
+                value = "+$eldritchBonusFormatted%",
+                valueColor = EldritchGreen,
+                modifier = Modifier.weight(1f)
+            )
+
+
+            StatItem(
+                label = "Offline Time Cap",
+                value = "${gameState.maxOfflineHours} h",
                 valueColor = Color.White,
                 modifier = Modifier.weight(1f)
             )
@@ -616,6 +665,33 @@ private fun StatItem(
         Text(
             text = value,
             color = valueColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun StatItem(
+    label: String,
+    annotatedValue: AnnotatedString,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(DarkCardBackground.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = Color.LightGray,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = annotatedValue,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )

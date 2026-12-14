@@ -142,12 +142,12 @@ object GameConfig {
             Upgrade(
                 id = "w_sacrifice_faith_yield",
                 name = "Harvest season",
-                description = "+25% Sacrifice faith yield",
+                description = "+50% Sacrifice faith yield",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.SACRIFICE_FAITH_YIELD_MULTIPLIER,
                 baseCost = 50.0,
                 costMultiplier = 1.80,
-                effectValuePerLevel = 0.25,
+                effectValuePerLevel = 0.50,
                 maxLevel = 500
             ),
             Upgrade(

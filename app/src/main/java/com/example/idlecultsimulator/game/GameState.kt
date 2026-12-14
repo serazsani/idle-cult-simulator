@@ -128,6 +128,18 @@ data class GameState(
         get() = globalIncomeMultiplier * faithYieldMultiplier * eldritchIncomeBonusMultiplier
 
     /**
+     * Final calculated Sacrifice Money multiplier.
+     */
+    val finalSacrificeMoneyMultiplier: Double
+        get() = sacrificeMultiplierBonus * sacrificeMoneyMultiplierBonus
+
+    /**
+     * Final calculated Sacrifice Faith multiplier.
+     */
+    val finalSacrificeFaithMultiplier: Double
+        get() = sacrificeMultiplierBonus * sacrificeFaithMultiplierBonus
+
+    /**
      * Sacrifice option becomes available when all residents in the current settlement are converted.
      */
     val canSacrifice: Boolean
