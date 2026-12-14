@@ -68,6 +68,8 @@ data class GameState(
     val totalEldritchPointsObtained: Long = 0L,
     val totalDailyChestsClaimed: Long = 0L,
     val lastDailyRewardClaimedTimestamp: Long = 0L,
+    val tutorialStep: Int = 1,
+    val isStep3Active: Boolean = false,
     val laneResidentsCount: List<Long> = listOf(0L, 0L, 0L, 0L, 0L, 0L),
     val activeResidents: List<Resident> = emptyList()
 ) {
@@ -171,4 +173,23 @@ data class GameState(
      */
     val pendingEldritchPointsOnPrestige: Long
         get() = PrestigeSystem.calculateEldritchPoints(totalRunConvertedResidents, occultBookCount)
+
+    /**
+     * Indicates if the game flow is paused during tutorial steps 1, 2, 3 (when active), and 4.
+     */
+    val isTutorialPaused: Boolean
+        get() = when (tutorialStep) {
+            1 -> true
+            2 -> true
+            3 -> isStep3Active
+            4 -> true
+            else -> false
+        }
+
+    /**
+     * Indicates if tutorial step 5 highlight should be active on the Eldritch Gifts tab.
+     */
+    val isStep5HighlightActive: Boolean
+        get() = tutorialStep == 5 && totalRunConvertedResidents >= 500
 }
+

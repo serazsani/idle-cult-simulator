@@ -1592,14 +1592,14 @@ class GameEngineTest {
         assertTrue("Slippery coins should be visible when s_follower_speed is maxed", engine.gameState.value.isUpgradeVisible(slipperyCoins))
 
         // 3. Buy Slippery coins upgrade
-        val stateWithMoney = engine.gameState.value.copy(money = 1_000_000_000.0)
+        val stateWithMoney = engine.gameState.value.copy(money = 2_000_000_000.0)
         setGameState(engine, stateWithMoney)
         assertTrue("Should buy Slippery coins upgrade when visible and affordable", engine.buyUpgrade("w_slippery_coins"))
         assertEquals(1, slipperyCoins.currentLevel)
         assertEquals(0.01, engine.gameState.value.slipperyCoinsChance, 0.0001)
 
-        // Cost scaling check: base 500M, multiplier 1.6
-        assertEquals(500_000_000.0 * 1.6, slipperyCoins.currentCost, 0.01)
+        // Cost scaling check: base 1.5B, multiplier 1.6
+        assertEquals(1_500_000_000.0 * 1.6, slipperyCoins.currentCost, 0.01)
         assertEquals(50, slipperyCoins.maxLevel)
     }
 
@@ -1618,14 +1618,14 @@ class GameEngineTest {
         assertTrue("Bring your mom too! should be visible when w_preacher_speed is maxed", engine.gameState.value.isUpgradeVisible(bringYourMom))
 
         // 3. Buy Bring your mom too! upgrade
-        val stateWithFaith = engine.gameState.value.copy(faith = 1_000_000_000.0)
+        val stateWithFaith = engine.gameState.value.copy(faith = 2_000_000_000.0)
         setGameState(engine, stateWithFaith)
         assertTrue("Should buy Bring your mom too! upgrade when visible and affordable", engine.buyUpgrade("s_bring_your_mom"))
         assertEquals(1, bringYourMom.currentLevel)
         assertEquals(0.01, engine.gameState.value.bringYourMomChance, 0.0001)
 
-        // Cost scaling check: base 500M, multiplier 1.6
-        assertEquals(500_000_000.0 * 1.6, bringYourMom.currentCost, 0.01)
+        // Cost scaling check: base 1.5B, multiplier 1.6
+        assertEquals(1_500_000_000.0 * 1.6, bringYourMom.currentCost, 0.01)
         assertEquals(50, bringYourMom.maxLevel)
     }
 
@@ -1646,6 +1646,102 @@ class GameEngineTest {
 
         assertTrue(result.addedMoney > 0.0)
         assertTrue(result.newlyConvertedFollowers > 0L)
+    }
+
+    @Test
+    fun testOfflineProgressResultIncludesAutoSacrificeUnlockedAndSacrificesCount() {
+        val engine = GameEngine()
+        val questsWithFurthestLevel = engine.gameState.value.quests.map {
+            if (it.id == "q_settlement_level") it.copy(currentProgress = 5.0) else it
+        }
+        setGameState(engine, engine.gameState.value.copy(
+            eldritchPoints = 2000L,
+            worshipPerTap = 50.0,
+            unlockedPreachersCount = 5,
+            activePreachersCount = 5,
+            preacherTickIntervalSec = 0.5,
+            quests = questsWithFurthestLevel
+        ))
+        assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
+        engine.setAutoSacrificeActive(true)
+
+        val result = engine.applyOfflineProgress(7200.0)
+        assertTrue("isAutoSacrificeUnlocked should be true in result when unlocked", result.isAutoSacrificeUnlocked)
+        assertTrue("totalSacrificesPerformed should be > 0", result.totalSacrificesPerformed > 0L)
+    }
+
+    @Test
+    fun testOfflineProgressWithAutoSacrificeLockedIsFalseInResult() {
+        val engine = GameEngine()
+        val result = engine.applyOfflineProgress(3600.0)
+        assertFalse("isAutoSacrificeUnlocked should be false when not unlocked", result.isAutoSacrificeUnlocked)
+        assertEquals(0L, result.totalSacrificesPerformed)
+    }
+
+    @Test
+    fun testTutorialStepFlow1Through5() {
+        val engine = GameEngine(initialTutorialStep = 1)
+        setGameState(engine, engine.gameState.value.copy(worshipPerTap = 10.0))
+
+        // Step 1: Paused, top left resident highlight
+        assertEquals(1, engine.gameState.value.tutorialStep)
+        assertTrue(engine.gameState.value.isTutorialPaused)
+
+        // Tapping other lanes in Step 1 should be ignored
+        val initialUnconverted = engine.gameState.value.unconvertedResidentsCount
+        engine.tapLane(1)
+        assertEquals(initialUnconverted, engine.gameState.value.unconvertedResidentsCount)
+        assertEquals(1, engine.gameState.value.tutorialStep)
+
+        // Tapping lane 0 converts resident and advances to Step 2
+        engine.tapLane(0)
+        assertTrue(engine.gameState.value.convertedFollowersCount > 0)
+        assertEquals(2, engine.gameState.value.tutorialStep)
+        assertTrue(engine.gameState.value.isTutorialPaused)
+
+        // Advance from Step 2 -> Step 3 (waiting for income)
+        engine.advanceTutorialFromStep2()
+        assertEquals(3, engine.gameState.value.tutorialStep)
+        assertFalse(engine.gameState.value.isStep3Active)
+        assertFalse(engine.gameState.value.isTutorialPaused)
+
+        // Ensure sufficient followers so BinomialYieldCalculator produces income on tick
+        setGameState(engine, engine.gameState.value.copy(convertedFollowersCount = 50L))
+        assertEquals(3, engine.gameState.value.tutorialStep)
+        assertFalse(engine.gameState.value.isStep3Active)
+
+        // Tick game loop by 6.0s (exceeding initial 5.0s follower interval) to produce first income
+        engine.tick(6.0)
+        assertTrue(engine.gameState.value.money > 0.0 || engine.gameState.value.faith > 0.0)
+        assertTrue(engine.gameState.value.isStep3Active)
+        assertTrue(engine.gameState.value.isTutorialPaused)
+        assertTrue(engine.gameState.value.isTutorialPaused)
+
+        // Advance from Step 3 -> Step 4
+        engine.advanceTutorialFromStep3()
+        assertEquals(4, engine.gameState.value.tutorialStep)
+        assertFalse(engine.gameState.value.isStep3Active)
+        assertTrue(engine.gameState.value.isTutorialPaused)
+
+        // Advance from Step 4 -> Step 5
+        engine.advanceTutorialFromStep4()
+        assertEquals(5, engine.gameState.value.tutorialStep)
+        assertFalse(engine.gameState.value.isTutorialPaused)
+        assertFalse(engine.gameState.value.isStep5HighlightActive)
+
+        // In Step 5, when total run converted < 500, highlight is not active
+        setGameState(engine, engine.gameState.value.copy(totalRunConvertedResidents = 499L))
+        assertFalse(engine.gameState.value.isStep5HighlightActive)
+
+        // When total run converted >= 500, highlight becomes active
+        setGameState(engine, engine.gameState.value.copy(totalRunConvertedResidents = 500L))
+        assertTrue(engine.gameState.value.isStep5HighlightActive)
+
+        // Completing tutorial moves to Step 6
+        engine.completeTutorial()
+        assertEquals(6, engine.gameState.value.tutorialStep)
+        assertFalse(engine.gameState.value.isStep5HighlightActive)
+        assertFalse(engine.gameState.value.isTutorialPaused)
     }
 }
 

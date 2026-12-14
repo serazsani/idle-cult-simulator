@@ -86,6 +86,12 @@ object VersionNotes {
                 "Auto Sacrifice now has a limit",
                 "Updated offline progress and daily reward popup"
             )
+        ),
+        VersionNote(
+            version = "1.11",
+            notes = listOf(
+                "Added a tutorial for new players"
+            )
         )
     )
 

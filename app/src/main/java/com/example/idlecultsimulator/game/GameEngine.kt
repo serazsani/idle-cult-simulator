@@ -12,9 +12,10 @@ import kotlin.random.Random
  * preachers, super preachers, upgrades, sacrifice, prestige, and offline progress calculations.
  */
 class GameEngine(
-    initialLevel: Int = 1
+    initialLevel: Int = 1,
+    initialTutorialStep: Int = 6
 ) {
-    private val _gameState = MutableStateFlow(createInitialState(initialLevel))
+    private val _gameState = MutableStateFlow(createInitialState(initialLevel, initialTutorialStep))
     val gameState: StateFlow<GameState> = _gameState.asStateFlow()
 
     /**
@@ -25,6 +26,8 @@ class GameEngine(
         if (deltaTimeSec <= 0.0) return
 
         val currentState = _gameState.value
+        if (currentState.isTutorialPaused) return
+
         val followers = currentState.totalEffectiveFollowers
 
         // 1. Follower Income Timer
@@ -236,6 +239,8 @@ class GameEngine(
         val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
             (totalResidentsInSettlement > 0L && initialUnconvertedInTick == totalResidentsInSettlement && currentUnconverted == 0L)
 
+        val isStep3Triggered = currentState.tutorialStep == 3 && !currentState.isStep3Active && (newMoney > 0.0 || newFaith > 0.0)
+
         _gameState.value = currentState.copy(
             money = newMoney,
             faith = newFaith,
@@ -254,7 +259,8 @@ class GameEngine(
             } else currentState.lastConvertedLanes,
             conversionEventId = if (convertedLanesThisTick.isNotEmpty()) currentState.conversionEventId + 1 else currentState.conversionEventId,
             laneResidentsCount = finalReplenishedLaneCounts,
-            activeResidents = syncedActiveResidents
+            activeResidents = syncedActiveResidents,
+            isStep3Active = isStep3Triggered
         )
 
         val stateAfterTick = _gameState.value
@@ -303,6 +309,8 @@ class GameEngine(
      */
     fun tapLane(laneIndex: Int) {
         val currentState = _gameState.value
+        if (currentState.tutorialStep == 1 && laneIndex != 0) return
+
         if (currentState.unconvertedResidentsCount <= 0L) {
             if (currentState.activeResidents.any { !it.isConverted }) {
                 flushRemainingResidents()
@@ -368,6 +376,8 @@ class GameEngine(
             val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
                 (totalResidents > 0L && initialUnconverted == totalResidents && newUnconverted == 0L)
 
+            val nextTutorialStep = if (currentState.tutorialStep == 1) 2 else currentState.tutorialStep
+
             _gameState.value = currentState.copy(
                 unconvertedResidentsCount = newUnconverted,
                 convertedFollowersCount = newConverted,
@@ -379,7 +389,8 @@ class GameEngine(
                 lastConvertedLanes = if (newUnconverted >= 5L) listOf(laneIndex) else convertedLanesThisTap,
                 conversionEventId = currentState.conversionEventId + 1,
                 laneResidentsCount = if (newUnconverted <= 0L) listOf(0L, 0L, 0L, 0L, 0L, 0L) else updatedLaneCounts,
-                activeResidents = syncedActiveResidents
+                activeResidents = syncedActiveResidents,
+                tutorialStep = nextTutorialStep
             )
         } else {
             _gameState.value = currentState.copy(activeResidents = updatedResidents)
@@ -895,7 +906,7 @@ class GameEngine(
     /**
      * Applies offline progress calculations up to max offline hours cap.
      */
-    fun applyOfflineProgress(offlineDurationSec: Double) {
+    fun applyOfflineProgress(offlineDurationSec: Double): OfflineProgressCalculator.OfflineResult {
         val currentState = _gameState.value
         val result = OfflineProgressCalculator.calculateOfflineProgress(
             offlineDurationSec = offlineDurationSec,
@@ -924,10 +935,11 @@ class GameEngine(
             sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
             sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus,
             rlyehPortalCount = currentState.rlyehPortalCount,
-            worshipReductionPct = currentState.worshipReductionPct
+            worshipReductionPct = currentState.worshipReductionPct,
+            isAutoSacrificeUnlocked = currentState.isAutoSacrificeUnlocked
         )
 
-        if (result.simulatedTimeSec <= 0.0) return
+        if (result.simulatedTimeSec <= 0.0) return result
 
         val newMoney = currentState.money + result.addedMoney
         val newFaith = currentState.faith + result.addedFaith
@@ -980,6 +992,7 @@ class GameEngine(
         )
         recalculateUpgradeEffects()
         evaluateQuests()
+        return result
     }
 
     /**
@@ -1100,7 +1113,7 @@ class GameEngine(
         )
     }
 
-    private fun createInitialState(level: Int): GameState {
+    private fun createInitialState(level: Int, tutorialStep: Int = 6): GameState {
         val stage = SettlementStage.fromLevel(level)
         val totalResidents = GameConfig.calculateMaxResidents(level)
         val maxWorship = GameConfig.calculateMaxWorship(level)
@@ -1119,7 +1132,8 @@ class GameEngine(
             convertedFollowersCount = 0L,
             currentMaxWorship = maxWorship,
             laneResidentsCount = initialLaneCounts,
-            activeResidents = residentsPool
+            activeResidents = residentsPool,
+            tutorialStep = tutorialStep
         )
     }
 
@@ -1331,11 +1345,54 @@ class GameEngine(
             totalDailyChestsClaimed = loaded.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = loaded.lastDailyRewardClaimedTimestamp,
             isAutoSacrificeActive = loaded.isAutoSacrificeActive,
+            tutorialStep = loaded.tutorialStep,
             activeResidents = activeResidentsPool
         )
 
         recalculateUpgradeEffects()
         evaluateAchievements()
+    }
+
+    fun advanceTutorialFromStep2() {
+        val current = _gameState.value
+        if (current.tutorialStep == 2) {
+            _gameState.value = current.copy(
+                tutorialStep = 3,
+                isStep3Active = false
+            )
+        }
+    }
+
+    fun advanceTutorialFromStep3() {
+        val current = _gameState.value
+        if (current.tutorialStep == 3 && current.isStep3Active) {
+            _gameState.value = current.copy(
+                tutorialStep = 4,
+                isStep3Active = false
+            )
+        }
+    }
+
+    fun advanceTutorialFromStep4() {
+        val current = _gameState.value
+        if (current.tutorialStep == 4) {
+            _gameState.value = current.copy(
+                tutorialStep = 5
+            )
+        }
+    }
+
+    fun completeTutorial() {
+        val current = _gameState.value
+        if (current.tutorialStep == 5) {
+            _gameState.value = current.copy(
+                tutorialStep = 6
+            )
+        }
+    }
+
+    fun setTutorialStep(step: Int) {
+        _gameState.value = _gameState.value.copy(tutorialStep = step)
     }
 
     private fun generateResidentsPoolForRestoredState(

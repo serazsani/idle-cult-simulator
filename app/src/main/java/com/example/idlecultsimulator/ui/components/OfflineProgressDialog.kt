@@ -1,15 +1,16 @@
 package com.example.idlecultsimulator.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -21,10 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.idlecultsimulator.R
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
 import com.example.idlecultsimulator.ui.NumberFormatMode
 import com.example.idlecultsimulator.ui.NumberFormatter
@@ -37,6 +40,7 @@ import com.example.idlecultsimulator.ui.theme.MoneyYellow
 fun OfflineProgressDialog(
     offlineResult: OfflineProgressCalculator.OfflineResult,
     numberFormatMode: NumberFormatMode,
+    hasDailyReward: Boolean = false,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -136,6 +140,65 @@ fun OfflineProgressDialog(
                             fontSize = 15.sp
                         )
                     }
+
+                    // Levels Auto-Progressed (if auto-sacrifice is unlocked)
+                    if (offlineResult.isAutoSacrificeUnlocked) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Auto-Sacrifice:",
+                                color = Color.White,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = "${offlineResult.totalSacrificesPerformed}",
+                                color = Color(0xFF4CAF50),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+                }
+
+                // Daily Reward Container (if daily reward applies)
+                if (hasDailyReward) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                            .border(1.dp, MoneyYellow.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "DAILY LOGIN REWARD",
+                            color = MoneyYellow,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.chest),
+                                contentDescription = "Care Package",
+                                modifier = Modifier.size(52.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "You got a Care Package!",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -151,7 +214,7 @@ fun OfflineProgressDialog(
                         .border(1.5.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
                 ) {
                     Text(
-                        text = "CLAIM REWARDS",
+                        text = if (hasDailyReward) "CLAIM ALL REWARDS" else "CLAIM REWARDS",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp

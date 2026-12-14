@@ -33,47 +33,66 @@ fun CurrencyBar(
     faith: Double,
     eldritchPoints: Long,
     numberFormatMode: NumberFormatMode,
+    isHighlighted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val highlightModifier = if (isHighlighted) {
+        Modifier
+            .border(2.5.dp, androidx.compose.ui.graphics.Color(0xFFFFD700), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    } else {
+        Modifier
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(DarkBackground.copy(alpha = 0.9f))
-            .border(2.dp, BrightPurpleBorder, RoundedCornerShape(8.dp))
+            .border(
+                if (isHighlighted) 3.dp else 2.dp,
+                if (isHighlighted) androidx.compose.ui.graphics.Color(0xFFFFD700) else BrightPurpleBorder,
+                RoundedCornerShape(8.dp)
+            )
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. Money ($)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "$ ",
-                color = MoneyYellow,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-            Text(
-                text = NumberFormatter.format(money, numberFormatMode),
-                color = MoneyYellow,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        }
+        Row(
+            modifier = highlightModifier,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1. Money ($)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "$ ",
+                    color = MoneyYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = NumberFormatter.format(money, numberFormatMode),
+                    color = MoneyYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
 
-        // 2. Faith (✧)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "✧ ",
-                color = FaithPurple,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-            Text(
-                text = NumberFormatter.format(faith, numberFormatMode),
-                color = FaithPurple,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
+            // 2. Faith (✧)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "✧ ",
+                    color = FaithPurple,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = NumberFormatter.format(faith, numberFormatMode),
+                    color = FaithPurple,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
         }
 
         // 3. Eldritch Points (elder_sign)

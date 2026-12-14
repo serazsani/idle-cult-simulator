@@ -36,6 +36,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showDailyReward = MutableStateFlow(false)
     val showDailyReward: StateFlow<Boolean> = _showDailyReward.asStateFlow()
 
+    private val _isDailyRewardCombined = MutableStateFlow(false)
+    val isDailyRewardCombined: StateFlow<Boolean> = _isDailyRewardCombined.asStateFlow()
+
     private val _showUpdateNotes = MutableStateFlow(false)
     val showUpdateNotes: StateFlow<Boolean> = _showUpdateNotes.asStateFlow()
 
@@ -53,8 +56,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     var updateNotes: List<VersionNote> = emptyList()
         private set
-
-    private var hasPendingDailyReward = false
 
     init {
         // Load Play Games Account State
@@ -94,42 +95,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     isMidnightBetween(savedData.lastSavedTimestamp, now)
                 }
 
-                if (isEligible) {
-                    hasPendingDailyReward = true
-                }
-
                 val offlineSec = (now - savedData.lastSavedTimestamp) / 1000.0
 
                 if (offlineSec >= 1.0) {
-                    val preMoney = engine.gameState.value.money
-                    val preFaith = engine.gameState.value.faith
-                    val preConverted = engine.gameState.value.convertedFollowersCount
+                    val result = engine.applyOfflineProgress(offlineSec)
 
-                    engine.applyOfflineProgress(offlineSec)
-
-                    val postState = engine.gameState.value
-                    val earnedMoney = postState.money - preMoney
-                    val earnedFaith = postState.faith - preFaith
-                    val earnedFollowers = postState.convertedFollowersCount - preConverted
-
-                    if (earnedMoney > 0.0 || earnedFaith > 0.0 || earnedFollowers > 0L) {
-                        _offlineResult.value = OfflineProgressCalculator.OfflineResult(
-                            addedMoney = earnedMoney,
-                            addedFaith = earnedFaith,
-                            newlyConvertedFollowers = earnedFollowers,
-                            simulatedTimeSec = offlineSec.coerceAtMost(postState.maxOfflineHours * 3600.0)
-                        )
+                    if (result.addedMoney > 0.0 || result.addedFaith > 0.0 || result.newlyConvertedFollowers > 0L || result.totalSacrificesPerformed > 0L) {
+                        _offlineResult.value = result
                     }
                 }
 
-                if (_offlineResult.value == null && hasPendingDailyReward) {
+                if (_offlineResult.value != null && isEligible) {
+                    _isDailyRewardCombined.value = true
+                    _showDailyReward.value = false
+                } else if (_offlineResult.value == null && isEligible) {
                     _showDailyReward.value = true
-                    hasPendingDailyReward = false
+                    _isDailyRewardCombined.value = false
+                } else {
+                    _isDailyRewardCombined.value = false
                 }
             }
         } else {
-            // First time opening the game after installing: greet instantly with daily login reward!
+            // First time opening the game after installing: greet instantly with daily login reward & set tutorial step 1!
             _showDailyReward.value = true
+            _isDailyRewardCombined.value = false
+            engine.setTutorialStep(1)
         }
 
         // 2. Check for App Updates
@@ -177,7 +167,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun checkDailyRewardAvailability(now: Long) {
-        if (_showDailyReward.value || _offlineResult.value != null || hasPendingDailyReward) {
+        if (_showDailyReward.value || _offlineResult.value != null || _isDailyRewardCombined.value) {
             return
         }
         val lastClaimed = engine.gameState.value.lastDailyRewardClaimedTimestamp
@@ -205,11 +195,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissOfflineDialog() {
-        _offlineResult.value = null
-        if (hasPendingDailyReward) {
-            _showDailyReward.value = true
-            hasPendingDailyReward = false
+        if (_isDailyRewardCombined.value) {
+            _isDailyRewardCombined.value = false
+            if (engine.claimDailyReward()) {
+                evaluateQuestsAndShowToasts()
+            }
         }
+        _offlineResult.value = null
+        saveGame()
     }
 
     fun claimDailyReward() {
@@ -221,20 +214,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun simulateOfflineProgress(offlineDurationSec: Double) {
-        val preState = engine.gameState.value
-        engine.applyOfflineProgress(offlineDurationSec)
-        val postState = engine.gameState.value
-
-        val earnedMoney = postState.money - preState.money
-        val earnedFaith = postState.faith - preState.faith
-        val earnedFollowers = postState.convertedFollowersCount - preState.convertedFollowersCount
-
-        _offlineResult.value = OfflineProgressCalculator.OfflineResult(
-            addedMoney = earnedMoney,
-            addedFaith = earnedFaith,
-            newlyConvertedFollowers = earnedFollowers,
-            simulatedTimeSec = offlineDurationSec.coerceAtMost(postState.maxOfflineHours * 3600.0)
-        )
+        val result = engine.applyOfflineProgress(offlineDurationSec)
+        _isDailyRewardCombined.value = false
+        _offlineResult.value = result
         saveGame()
     }
 
@@ -268,12 +250,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 lastDailyRewardClaimedTimestamp = 0L,
                 lastSavedTimestamp = now,
                 numberFormatModeStr = NumberFormatMode.STANDARD.name,
-                isAutoSacrificeActive = false
+                isAutoSacrificeActive = false,
+                tutorialStep = 1
             )
         )
         _numberFormatMode.value = NumberFormatMode.STANDARD
-        hasPendingDailyReward = false
+        _isDailyRewardCombined.value = false
+        _offlineResult.value = null
         _showDailyReward.value = true
+    }
+
+    fun advanceTutorialFromStep2() {
+        engine.advanceTutorialFromStep2()
+        saveGame()
+    }
+
+    fun advanceTutorialFromStep3() {
+        engine.advanceTutorialFromStep3()
+        saveGame()
+    }
+
+    fun advanceTutorialFromStep4() {
+        engine.advanceTutorialFromStep4()
+        saveGame()
+    }
+
+    fun completeTutorial() {
+        engine.completeTutorial()
+        saveGame()
     }
 
     fun setAutoSacrificeActive(active: Boolean) {

@@ -17,7 +17,8 @@ object OfflineProgressCalculator {
         val finalUnconvertedResidents: Long = 0L,
         val finalTotalResidents: Long = 0L,
         val totalSacrificesPerformed: Long = 0L,
-        val finalBonusFollowers: Long = 0L
+        val finalBonusFollowers: Long = 0L,
+        val isAutoSacrificeUnlocked: Boolean = false
     )
 
     /**
@@ -52,7 +53,8 @@ object OfflineProgressCalculator {
         sacrificeMoneyMultiplierBonus: Double = 1.0,
         sacrificeFaithMultiplierBonus: Double = 1.0,
         rlyehPortalCount: Int = 0,
-        worshipReductionPct: Double = 0.0
+        worshipReductionPct: Double = 0.0,
+        isAutoSacrificeUnlocked: Boolean = false
     ): OfflineResult {
         val maxAllowedSec = maxOfflineHours * 3600.0
         val simTime = offlineDurationSec.coerceIn(0.0, maxAllowedSec)
@@ -78,7 +80,8 @@ object OfflineProgressCalculator {
                 finalUnconvertedResidents = unconvertedCount,
                 finalTotalResidents = currentTotalResidents,
                 totalSacrificesPerformed = 0L,
-                finalBonusFollowers = currentBonusFollowers
+                finalBonusFollowers = currentBonusFollowers,
+                isAutoSacrificeUnlocked = isAutoSacrificeUnlocked
             )
         }
 
@@ -199,7 +202,8 @@ object OfflineProgressCalculator {
             finalUnconvertedResidents = unconvertedCount,
             finalTotalResidents = currentTotalResidents,
             totalSacrificesPerformed = totalSacrificesPerformed,
-            finalBonusFollowers = currentBonusFollowers
+            finalBonusFollowers = currentBonusFollowers,
+            isAutoSacrificeUnlocked = isAutoSacrificeUnlocked
         )
     }
 }

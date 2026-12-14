@@ -167,7 +167,7 @@ object GameConfig {
                 description = "1% chance/level when followers activate to double money & faith (online play only)",
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.SLIPPERY_COINS,
-                baseCost = 500_000_000.0,
+                baseCost = 1_500_000_000.0,
                 costMultiplier = 1.60,
                 effectValuePerLevel = 0.01,
                 maxLevel = 50
@@ -246,7 +246,7 @@ object GameConfig {
                 description = "1% chance/level when preachers activate to convert 10% more residents (online play only)",
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.BRING_YOUR_MOM,
-                baseCost = 500_000_000.0,
+                baseCost = 1_500_000_000.0,
                 costMultiplier = 1.60,
                 effectValuePerLevel = 0.01,
                 maxLevel = 50
