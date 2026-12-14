@@ -131,14 +131,14 @@ class GameEngineTest {
         val state = engine.gameState.value
         setGameState(engine, state.copy(eldritchPoints = 100L))
 
-        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 1 -> 2^1 = 2x
-        assertEquals(2.0, engine.gameState.value.worshipPerTap, 0.001)
+        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 1 -> 1.5^1 = 1.5x
+        assertEquals(1.5, engine.gameState.value.worshipPerTap, 0.001)
 
-        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 2 -> 2^2 = 4x
-        assertEquals(4.0, engine.gameState.value.worshipPerTap, 0.001)
+        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 2 -> 1.5^2 = 2.25x
+        assertEquals(2.25, engine.gameState.value.worshipPerTap, 0.001)
 
-        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 3 -> 2^3 = 8x
-        assertEquals(8.0, engine.gameState.value.worshipPerTap, 0.001)
+        assertTrue(engine.buyUpgrade("e_worship_power_mult")) // Level 3 -> 1.5^3 = 3.375x
+        assertEquals(3.375, engine.gameState.value.worshipPerTap, 0.001)
     }
 
     @Test
@@ -182,10 +182,10 @@ class GameEngineTest {
         assertTrue(engine.buyUpgrade("e_little_helpers"))
         assertEquals(4.0, engine.gameState.value.worshipPerTap, 0.001)
 
-        // Buy multiplier upgrade "Dysangelism" (e_worship_power_mult) level 1 -> 2x multiplier applied after base
+        // Buy multiplier upgrade "Dysangelism" (e_worship_power_mult) level 1 -> 1.5x multiplier applied after base
         assertTrue(engine.buyUpgrade("e_worship_power_mult"))
-        // Base = 4.0, Multiplier = 2 -> 4.0 * 2 = 8.0
-        assertEquals(8.0, engine.gameState.value.worshipPerTap, 0.001)
+        // Base = 4.0, Multiplier = 1.5 -> 4.0 * 1.5 = 6.0
+        assertEquals(6.0, engine.gameState.value.worshipPerTap, 0.001)
     }
 
     @Test
@@ -198,14 +198,14 @@ class GameEngineTest {
         val state = engine.gameState.value
         setGameState(engine, state.copy(eldritchPoints = 100L))
 
-        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 1 -> 2^1 = 2x
+        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 1 -> 1.5^1 = 1x
+        assertEquals(1, engine.gameState.value.multiTargetCount)
+
+        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 2 -> 1.5^2 = 2x
         assertEquals(2, engine.gameState.value.multiTargetCount)
 
-        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 2 -> 2^2 = 4x
-        assertEquals(4, engine.gameState.value.multiTargetCount)
-
-        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 3 -> 2^3 = 8x
-        assertEquals(8, engine.gameState.value.multiTargetCount)
+        assertTrue(engine.buyUpgrade("e_multi_target_mult")) // Level 3 -> 1.5^3 = 3x
+        assertEquals(3, engine.gameState.value.multiTargetCount)
     }
 
     @Test
@@ -218,14 +218,14 @@ class GameEngineTest {
         val state = engine.gameState.value
         setGameState(engine, state.copy(eldritchPoints = 100L))
 
-        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 1 -> 2^1 = 2x
+        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 1 -> 1.5^1 = 1x
+        assertEquals(1, engine.gameState.value.laneCapacity)
+
+        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 2 -> 1.5^2 = 2x
         assertEquals(2, engine.gameState.value.laneCapacity)
 
-        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 2 -> 2^2 = 4x
-        assertEquals(4, engine.gameState.value.laneCapacity)
-
-        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 3 -> 2^3 = 8x
-        assertEquals(8, engine.gameState.value.laneCapacity)
+        assertTrue(engine.buyUpgrade("e_lane_cap_mult")) // Level 3 -> 1.5^3 = 3x
+        assertEquals(3, engine.gameState.value.laneCapacity)
     }
 
     @Test
@@ -1332,7 +1332,7 @@ class GameEngineTest {
         setGameState(engine, state1.copy(money = 100.0))
 
         assertTrue(engine.buyUpgrade("w_sacrifice_faith_yield"))
-        assertEquals(1.25, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
+        assertEquals(1.5, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
         assertEquals(1.0, engine.gameState.value.sacrificeMoneyMultiplierBonus, 0.001)
 
         // Give faith and buy Supernatural upgrade for sacrifice money yield (s_sacrifice_money_yield)
@@ -1340,7 +1340,7 @@ class GameEngineTest {
         setGameState(engine, state2.copy(faith = 100.0))
 
         assertTrue(engine.buyUpgrade("s_sacrifice_money_yield"))
-        assertEquals(1.25, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
+        assertEquals(1.5, engine.gameState.value.sacrificeFaithMultiplierBonus, 0.001)
         assertEquals(1.25, engine.gameState.value.sacrificeMoneyMultiplierBonus, 0.001)
 
         // Set state to ready for sacrifice (50 followers converted, settlement level 1)
@@ -1357,9 +1357,9 @@ class GameEngineTest {
 
         // Base sacrifice rewards for 50 followers at Lvl 1: Money = 50 * 2.0 = 100.0, Faith = 50 * 1.0 = 50.0
         // With 1.25x money bonus: Money payout = 100.0 * 1.25 = 125.0
-        // With 1.25x faith bonus: Faith payout = 50.0 * 1.25 = 62.5
+        // With 1.5x faith bonus: Faith payout = 50.0 * 1.5 = 75.0
         assertEquals(125.0, engine.gameState.value.money, 0.001)
-        assertEquals(62.5, engine.gameState.value.faith, 0.001)
+        assertEquals(75.0, engine.gameState.value.faith, 0.001)
     }
 
     @Test
@@ -1471,14 +1471,14 @@ class GameEngineTest {
         // 1. Verify auto-sacrifice upgrade exists in default upgrades
         val autoUpgrade = engine.gameState.value.upgrades.firstOrNull { it.id == "e_auto_sacrifice" }
         assertNotNull(autoUpgrade)
-        assertEquals("You like autoplay, dont you?", autoUpgrade?.name)
-        assertEquals(1000.0, autoUpgrade?.baseCost ?: 0.0, 0.001)
+        assertEquals("You like autoplay, don't you?", autoUpgrade?.name)
+        assertEquals(1500.0, autoUpgrade?.baseCost ?: 0.0, 0.001)
         assertEquals(1, autoUpgrade?.maxLevel ?: 0)
         assertFalse(engine.gameState.value.isAutoSacrificeUnlocked)
         assertFalse(engine.gameState.value.isAutoSacrificeActive)
 
         // 2. Buy auto-sacrifice upgrade
-        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 1000L))
+        setGameState(engine, engine.gameState.value.copy(eldritchPoints = 2000L))
         assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
         assertTrue(engine.gameState.value.isAutoSacrificeUnlocked)
 
@@ -1486,14 +1486,19 @@ class GameEngineTest {
         engine.setAutoSacrificeActive(true)
         assertTrue(engine.gameState.value.isAutoSacrificeActive)
 
-        // 4. Set settlement as 100% converted (canSacrifice == true)
+        // 4. Set settlement as 100% converted (canSacrifice == true) and set furthest level = 5
         val state = engine.gameState.value
+        val questsWithFurthestLevel = state.quests.map {
+            if (it.id == "q_settlement_level") it.copy(currentProgress = 5.0) else it
+        }
         setGameState(engine, state.copy(
             convertedFollowersCount = state.totalResidentsInSettlement,
-            unconvertedResidentsCount = 0L
+            unconvertedResidentsCount = 0L,
+            quests = questsWithFurthestLevel
         ))
         assertTrue(engine.gameState.value.canSacrifice)
         assertEquals(1, engine.gameState.value.settlementLevel)
+        assertTrue(engine.gameState.value.isBelowFurthestLevel)
 
         // 5. Tick engine -> auto-sacrifice should automatically trigger and advance settlement level to 2
         engine.tick(0.1)
@@ -1509,13 +1514,17 @@ class GameEngineTest {
     fun testAutoSacrificeOfflineProgressRollsForward() {
         val engine = GameEngine()
 
+        val questsWithFurthestLevel = engine.gameState.value.quests.map {
+            if (it.id == "q_settlement_level") it.copy(currentProgress = 10.0) else it
+        }
         // Unlock auto-sacrifice and set active
         setGameState(engine, engine.gameState.value.copy(
-            eldritchPoints = 1000L,
+            eldritchPoints = 2000L,
             worshipPerTap = 50.0,
             unlockedPreachersCount = 5,
             activePreachersCount = 5,
-            preacherTickIntervalSec = 0.5
+            preacherTickIntervalSec = 0.5,
+            quests = questsWithFurthestLevel
         ))
         assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
         engine.setAutoSacrificeActive(true)
@@ -1525,9 +1534,47 @@ class GameEngineTest {
 
         val postState = engine.gameState.value
         assertTrue("Settlement level should roll forward offline", postState.settlementLevel > 1)
+        assertTrue("Settlement level should not exceed furthest level (10)", postState.settlementLevel <= 10)
         assertTrue("Total sacrifices performed offline should be > 0", postState.totalSacrificesCount > 0L)
         assertTrue("Earned money from offline sacrifices", postState.money > 0.0)
         assertTrue("Earned faith from offline sacrifices", postState.faith > 0.0)
+    }
+
+    @Test
+    fun testAutoSacrificeDisabledOnHighestLevel() {
+        val engine = GameEngine()
+
+        val questsWithHighestLevel5 = engine.gameState.value.quests.map {
+            if (it.id == "q_settlement_level") it.copy(currentProgress = 5.0) else it
+        }
+        setGameState(engine, engine.gameState.value.copy(
+            eldritchPoints = 2000L,
+            settlementLevel = 5,
+            quests = questsWithHighestLevel5
+        ))
+        assertTrue(engine.buyUpgrade("e_auto_sacrifice"))
+        engine.setAutoSacrificeActive(true)
+
+        assertEquals(5, engine.gameState.value.settlementLevel)
+        assertEquals(5, engine.gameState.value.highestSettlementLevel)
+        assertFalse("Should not be below furthest level when at highest level reached", engine.gameState.value.isBelowFurthestLevel)
+
+        // 1. Set 100% converted on level 5
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            convertedFollowersCount = state.totalResidentsInSettlement,
+            unconvertedResidentsCount = 0L
+        ))
+        assertTrue(engine.gameState.value.canSacrifice)
+
+        // 2. Tick engine -> auto-sacrifice must NOT trigger because we are on highest level reached
+        engine.tick(0.1)
+        assertEquals(5, engine.gameState.value.settlementLevel)
+        assertEquals(0L, engine.gameState.value.totalSacrificesCount)
+
+        // 3. Offline progress -> auto-sacrifice must NOT progress past level 5
+        engine.applyOfflineProgress(7200.0)
+        assertEquals(5, engine.gameState.value.settlementLevel)
     }
 
     @Test

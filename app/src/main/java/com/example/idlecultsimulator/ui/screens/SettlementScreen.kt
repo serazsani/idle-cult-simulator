@@ -177,6 +177,7 @@ fun SettlementScreen(
                 )
 
                 if (gameState.isAutoSacrificeUnlocked) {
+                    val isBelowFurthest = gameState.isBelowFurthestLevel
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -192,17 +193,20 @@ fun SettlementScreen(
                         Checkbox(
                             checked = gameState.isAutoSacrificeActive,
                             onCheckedChange = onToggleAutoSacrifice,
+                            enabled = isBelowFurthest,
                             colors = CheckboxDefaults.colors(
                                 checkedColor = FaithPurple,
                                 uncheckedColor = Color.LightGray,
-                                checkmarkColor = Color.White
+                                checkmarkColor = Color.White,
+                                disabledCheckedColor = FaithPurple.copy(alpha = 0.5f),
+                                disabledUncheckedColor = Color.Gray.copy(alpha = 0.5f)
                             ),
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Auto",
-                            color = Color.White,
+                            color = if (isBelowFurthest) Color.White else Color.Gray,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )

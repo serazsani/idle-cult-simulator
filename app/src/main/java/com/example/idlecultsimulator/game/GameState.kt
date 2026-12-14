@@ -146,6 +146,21 @@ data class GameState(
         get() = (unconvertedResidentsCount <= 0L) && (convertedFollowersCount > 0L)
 
     /**
+     * Highest settlement level ever reached across all runs (tracked for the Sightseeing quest).
+     */
+    val highestSettlementLevel: Int
+        get() = maxOf(
+            settlementLevel,
+            quests.find { it.id == "q_settlement_level" }?.currentProgress?.toInt() ?: 1
+        )
+
+    /**
+     * Indicates whether the player is currently below their furthest progress level.
+     */
+    val isBelowFurthestLevel: Boolean
+        get() = settlementLevel < highestSettlementLevel
+
+    /**
      * Prestige option ("Summon the Great One") becomes available when total run conversions >= 500.
      */
     val canPrestige: Boolean

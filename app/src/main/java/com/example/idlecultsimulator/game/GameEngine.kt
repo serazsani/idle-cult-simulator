@@ -258,7 +258,7 @@ class GameEngine(
         )
 
         val stateAfterTick = _gameState.value
-        if (stateAfterTick.isAutoSacrificeUnlocked && stateAfterTick.isAutoSacrificeActive && stateAfterTick.canSacrifice) {
+        if (stateAfterTick.isAutoSacrificeUnlocked && stateAfterTick.isAutoSacrificeActive && stateAfterTick.isBelowFurthestLevel && stateAfterTick.canSacrifice) {
             sacrificeSettlement()
         }
     }
@@ -818,6 +818,7 @@ class GameEngine(
             activeResidents = newResidentsPool
         )
         recalculateUpgradeEffects()
+        evaluateQuests()
 
         return true
     }
@@ -918,6 +919,7 @@ class GameEngine(
             initialPreacherProgressSec = currentState.preacherIncomeProgressSec,
             isAutoSacrificeEnabled = currentState.isAutoSacrificeUnlocked && currentState.isAutoSacrificeActive,
             initialSettlementLevel = currentState.settlementLevel,
+            highestSettlementLevel = currentState.highestSettlementLevel,
             sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,
             sacrificeMoneyMultiplierBonus = currentState.sacrificeMoneyMultiplierBonus,
             sacrificeFaithMultiplierBonus = currentState.sacrificeFaithMultiplierBonus,
@@ -977,6 +979,7 @@ class GameEngine(
             activeResidents = updatedResidents
         )
         recalculateUpgradeEffects()
+        evaluateQuests()
     }
 
     /**
@@ -1167,16 +1170,26 @@ class GameEngine(
      */
     fun evaluateQuests(): List<String> {
         val currentState = _gameState.value
-        if (!currentState.isCompoundUnlocked) return emptyList()
+        val updatedQuests = currentState.quests.map { quest ->
+            if (quest.id == "q_settlement_level") {
+                quest.copy(currentProgress = maxOf(quest.currentProgress, currentState.settlementLevel.toDouble()))
+            } else quest
+        }
+
+        if (!currentState.isCompoundUnlocked) {
+            if (updatedQuests != currentState.quests) {
+                _gameState.value = currentState.copy(quests = updatedQuests)
+            }
+            return emptyList()
+        }
 
         val completedToasts = mutableListOf<String>()
-        val updatedQuests = currentState.quests.map { it.copy() }
         var chestAwardedCount = 0
 
         for (quest in updatedQuests) {
             when (quest.id) {
                 "q_settlement_level" -> {
-                    quest.currentProgress = currentState.settlementLevel.toDouble()
+                    // Milestone progress updated above
                 }
                 "q_sacrifice" -> {
                     quest.currentProgress = currentState.totalSacrificesCount.toDouble()
