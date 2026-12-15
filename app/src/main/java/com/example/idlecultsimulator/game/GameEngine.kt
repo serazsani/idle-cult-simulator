@@ -439,30 +439,6 @@ class GameEngine(
                 resident.isConverted = true
                 resident.currentWorship = currentMaxWorship
             }
-
-            val leftoverWorship = (newWorship - currentMaxWorship)
-                .coerceAtMost(currentMaxWorship - 0.001)
-                .coerceAtLeast(0.0)
-
-            if (leftoverWorship > 0.0) {
-                val remainingInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-                val nextFront = remainingInLane.firstOrNull() ?: run {
-                    val newResident = Resident(
-                        id = "resident_${Random.nextInt(100000, 999999)}",
-                        laneIndex = targetLane,
-                        maxWorship = currentMaxWorship,
-                        currentWorship = 0.0,
-                        skinVariant = Random.nextInt(0, 5),
-                        hairVariant = Random.nextInt(0, 5),
-                        shirtVariant = Random.nextInt(0, 6),
-                        pantsVariant = Random.nextInt(0, 5)
-                    )
-                    updatedResidents.add(newResident)
-                    newResident
-                }
-                nextFront.currentWorship = leftoverWorship
-            }
-
             return maxCanConvert.toLong()
         } else {
             for (resident in targetsInLane.take(maxCanConvert)) {

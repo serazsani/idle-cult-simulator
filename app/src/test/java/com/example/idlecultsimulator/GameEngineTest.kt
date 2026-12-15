@@ -1234,13 +1234,13 @@ class GameEngineTest {
         val frontLane0Tick2 = s.activeResidents.first { it.laneIndex == 0 && !it.isConverted }
         assertEquals(80.0, frontLane0Tick2.currentWorship, 0.001)
 
-        // Tick 3: 40 more worship added -> 120 >= 100. Batch of 5 converts! Leftover 20 carries over to next batch
+        // Tick 3: 40 more worship added -> 120 >= 100. Batch of 5 converts! Next batch starts fresh at 0.0 worship (no leftover spillover)
         engine.tick(1.0)
         s = engine.gameState.value
         assertEquals(5L, s.convertedFollowersCount)
         assertEquals(95L, s.unconvertedResidentsCount)
         val frontLane0Tick3 = s.activeResidents.first { it.laneIndex == 0 && !it.isConverted }
-        assertEquals(20.0, frontLane0Tick3.currentWorship, 0.001)
+        assertEquals(0.0, frontLane0Tick3.currentWorship, 0.001)
     }
 
     @Test
