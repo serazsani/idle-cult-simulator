@@ -470,11 +470,13 @@ private fun SettlementStatisticsContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val totalEldritchPoints = gameState.totalEldritchPointsObtained.toDouble()
+            val totalEldritchPointFormatted = NumberFormatter.format(totalEldritchPoints, numberFormatMode)
             val eldritchBonusPct = gameState.occultBookCount * 2.0
             val eldritchBonusFormatted = NumberFormatter.format(eldritchBonusPct, numberFormatMode)
             StatItem(
-                label = "Eldritch Point Bonus",
-                value = "+$eldritchBonusFormatted%",
+                label = "Eldritch Points",
+                value = "Total: $totalEldritchPointFormatted | Gain: +$eldritchBonusFormatted%",
                 valueColor = EldritchGreen,
                 modifier = Modifier.weight(1f)
             )

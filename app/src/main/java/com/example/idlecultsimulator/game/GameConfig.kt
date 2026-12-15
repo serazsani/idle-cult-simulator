@@ -226,7 +226,7 @@ object GameConfig {
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER,
                 baseCost = 50.0,
-                costMultiplier = 1.80,
+                costMultiplier = 1.70,
                 effectValuePerLevel = 0.1,
                 maxLevel = 500
             ),
@@ -333,7 +333,7 @@ object GameConfig {
             ),
             Upgrade(
                 id = "e_faith_multiplier",
-                name = "It's really real",
+                name = "Applied theology",
                 description = "+50% Faith yield multiplier",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
@@ -371,7 +371,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.MULTI_TARGET_MULTIPLIER,
                 baseCost = 3.0,
-                costMultiplier = 3.0,
+                costMultiplier = 2.6,
                 effectValuePerLevel = 1.0,
                 maxLevel = 200
             ),
@@ -382,7 +382,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.LANE_CAPACITY_MULTIPLIER,
                 baseCost = 2.0,
-                costMultiplier = 3.0,
+                costMultiplier = 2.8,
                 effectValuePerLevel = 1.0,
                 maxLevel = 200
             ),

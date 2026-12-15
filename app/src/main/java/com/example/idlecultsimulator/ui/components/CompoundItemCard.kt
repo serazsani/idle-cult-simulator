@@ -2,7 +2,6 @@ package com.example.idlecultsimulator.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlecultsimulator.R
 import com.example.idlecultsimulator.game.CompoundItem
-import com.example.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.example.idlecultsimulator.ui.theme.CompoundBlue
 import com.example.idlecultsimulator.ui.theme.MoneyYellow
 
@@ -49,11 +46,6 @@ fun CompoundItemCard(
         modifier = modifier
             .fillMaxWidth()
             .height(84.dp)
-            .border(
-                width = 1.5.dp,
-                color = if (isAvailable) BrightPurpleBorder else Color.Gray.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            )
             .then(
                 if (onClick != null && isAvailable) {
                     Modifier.clickable { onClick() }
