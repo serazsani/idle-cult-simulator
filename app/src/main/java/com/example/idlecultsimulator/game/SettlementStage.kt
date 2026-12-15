@@ -9,8 +9,8 @@ enum class SettlementStage(val backdropAssetKey: String, val displayName: String
     CITY("city", "City"),
     METROPOLIS("metropolis", "Metro"),
     COUNTRY("country", "Country"),
-    CONTINENT("continent", "Continent"),
-    PLANET("planet", "Planet");
+    PLANET("planet", "Planet"),
+    SOLAR("solar", "Solar");
 
     companion object {
         /**
@@ -24,8 +24,8 @@ enum class SettlementStage(val backdropAssetKey: String, val displayName: String
                 level <= 15 -> CITY
                 level <= 20 -> METROPOLIS
                 level <= 25 -> COUNTRY
-                level <= 30 -> CONTINENT
-                else -> PLANET
+                level <= 30 -> PLANET
+                else -> SOLAR
             }
         }
     }

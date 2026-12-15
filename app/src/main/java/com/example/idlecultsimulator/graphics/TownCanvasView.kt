@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.Resident
+import com.example.idlecultsimulator.game.SettlementStage
 import com.example.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.example.idlecultsimulator.ui.theme.DarkBackground
 import kotlinx.coroutines.delay
@@ -199,14 +200,14 @@ fun TownCanvasView(
             drawRect(Color(0xFF1E132D))
         }
 
-        val isPlanet = gameState.stage.backdropAssetKey == "planet"
-        val laneYFactors = if (isPlanet) {
+        val isPlanetOrAbove = gameState.stage.ordinal >= SettlementStage.PLANET.ordinal
+        val laneYFactors = if (isPlanetOrAbove) {
             floatArrayOf(0.28f, 0.50f, 0.72f)
         } else {
             floatArrayOf(0.35f, 0.52f, 0.70f)
         }
 
-        val spriteScale = (bgRect.height() * 0.14f).coerceAtLeast(60f)
+        val spriteScale = (if (isPlanetOrAbove) bgRect.height() * 0.12f else bgRect.height() * 0.14f).coerceAtLeast(60f)
 
         // Clean up visual positions for residents no longer active
         val activeIds = gameState.activeResidents.map { it.id }.toSet()
