@@ -47,7 +47,7 @@ class GameEngine(
                     globalMultiplier = 1.0
                 )
                 val doubleMultiplier = if (currentState.slipperyCoinsChance > 0.0 && Random.nextDouble() < currentState.slipperyCoinsChance) {
-                    2.0
+                    currentState.slipperyCoinsMultiplier
                 } else {
                     1.0
                 }
@@ -652,6 +652,9 @@ class GameEngine(
      */
     fun unlockNextPreacher(): Boolean {
         val currentState = _gameState.value
+        val req = currentState.nextPreacherRequirement
+        if (currentState.convertedFollowersCount < req) return false
+
         val newUnlocked = currentState.unlockedPreachersCount + 1
         val newActive = PreacherManager.getActivePreacherCount(newUnlocked, currentState.convertedFollowersCount)
 
@@ -733,38 +736,50 @@ class GameEngine(
 
     /**
      * Consumes 1 Care Package (chest).
-     * Has a 2% chance to award 25 new Care Packages, otherwise awards +1 to a random eligible non-chest item.
-     * Returns the item awarded, or null if chest cannot be opened.
+     * Has a 2% chance to award 25 new Care Packages, otherwise awards random eligible non-chest items.
+     * With Brand Name Gear unlocked, non-jackpot rolls twice for 2 random items instead of 1.
+     * Returns list of items awarded, or empty list if chest cannot be opened.
      */
-    fun openChest(): CompoundItem? {
+    fun openChest(): List<CompoundItem> {
         val currentState = _gameState.value
         val items = currentState.compoundItems.map { it.copy() }
-        val chestItem = items.find { it.id == "chest" } ?: return null
+        val chestItem = items.find { it.id == "chest" } ?: return emptyList()
 
-        if (chestItem.count <= 0) return null
+        if (chestItem.count <= 0) return emptyList()
 
         chestItem.count--
 
-        val awardedItem: CompoundItem
+        val resultRewards = mutableListOf<CompoundItem>()
         val isJackpot = Random.nextDouble() < 0.02
+
         if (isJackpot) {
             chestItem.count += 25
-            awardedItem = chestItem.copy(count = 25)
+            resultRewards.add(chestItem.copy(count = 25))
         } else {
-            val eligibleItems = items.filter { it.id != "chest" && !it.isMaxed }
-            if (eligibleItems.isNotEmpty()) {
-                val selected = eligibleItems[Random.nextInt(eligibleItems.size)]
-                selected.count++
-                awardedItem = selected.copy(count = 1)
-            } else {
-                chestItem.count++
-                awardedItem = chestItem.copy(count = 1)
+            val rolls = if (currentState.isBrandNameGearUnlocked) 2 else 1
+            val itemCountsGained = mutableMapOf<String, Int>()
+
+            repeat(rolls) {
+                val eligibleItems = items.filter { it.id != "chest" && !it.isMaxed }
+                if (eligibleItems.isNotEmpty()) {
+                    val selected = eligibleItems[Random.nextInt(eligibleItems.size)]
+                    selected.count++
+                    itemCountsGained[selected.id] = (itemCountsGained[selected.id] ?: 0) + 1
+                } else {
+                    chestItem.count++
+                    itemCountsGained[chestItem.id] = (itemCountsGained[chestItem.id] ?: 0) + 1
+                }
+            }
+
+            for ((itemId, qty) in itemCountsGained) {
+                val baseItem = items.find { it.id == itemId } ?: continue
+                resultRewards.add(baseItem.copy(count = qty))
             }
         }
 
         _gameState.value = currentState.copy(compoundItems = items)
         recalculateUpgradeEffects()
-        return awardedItem
+        return resultRewards
     }
 
     /**
@@ -895,7 +910,12 @@ class GameEngine(
             isAutoSacrificeActive = currentState.isAutoSacrificeActive,
             tutorialStep = currentState.tutorialStep,
             laneResidentsCount = newLaneCounts,
-            activeResidents = newResidentsPool
+            activeResidents = newResidentsPool,
+            commendationPoints = currentState.commendationPoints,
+            isCommendationsUnlocked = currentState.isCommendationsUnlocked,
+            isBrandNameGearUnlocked = currentState.isBrandNameGearUnlocked,
+            isBoomingBusinessUnlocked = currentState.isBoomingBusinessUnlocked,
+            isHowLoudCanTheyGetUnlocked = currentState.isHowLoudCanTheyGetUnlocked
         )
 
         recalculateUpgradeEffects()
@@ -1065,18 +1085,58 @@ class GameEngine(
             }
         }
 
+        if (currentState.isBrandNameGearUnlocked) {
+            multiTargetBase += currentState.fancyRitualCount
+        }
+
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
         tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
-        val finalWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble())
-        val finalMultiTargetCount = (multiTargetBase * 1.5.pow(multiTargetMultLevel.toDouble())).toInt()
-        val finalLaneCapacity = (laneCapBase * 1.5.pow(laneCapMultLevel.toDouble())).toInt()
+        val baseWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble())
+        val finalWorshipPerTap = if (currentState.isBrandNameGearUnlocked) {
+            baseWorshipPerTap * (1.0 + 0.01 * currentState.occultBookCount)
+        } else {
+            baseWorshipPerTap
+        }
+
+        val multiTargetMultFactor = if (currentState.isHowLoudCanTheyGetUnlocked) 2.0 else 1.5
+        val laneCapMultFactor = if (currentState.isBoomingBusinessUnlocked) 2.0 else 1.5
+
+        val finalMultiTargetCount = (multiTargetBase * multiTargetMultFactor.pow(multiTargetMultLevel.toDouble())).toInt()
+        val finalLaneCapacity = (laneCapBase * laneCapMultFactor.pow(laneCapMultLevel.toDouble())).toInt()
         val newMaxWorship = GameConfig.calculateMaxWorship(currentState.settlementLevel, worshipRedPct)
 
         // Apply Cult Merch reduction (-0.01s per merch, up to 20 merch = -0.20s, min floor 0.30s)
         val merchCount = currentState.merchCount.coerceAtMost(20)
         val merchIntervalReduction = merchCount * 0.01
         val finalFollowerInterval = (followerInterval - merchIntervalReduction).coerceAtLeast(0.30)
+
+        val updatedCompoundItems = currentState.compoundItems.map { item ->
+            val desc = GameConfig.getCompoundItemDescription(item.id, currentState.isBrandNameGearUnlocked)
+            if (item.description != desc) item.copy(description = desc) else item
+        }
+
+        val updatedUpgrades = currentState.upgrades.map { upgrade ->
+            when (upgrade.id) {
+                "e_lane_cap_mult" -> {
+                    val targetDesc = if (currentState.isBoomingBusinessUnlocked) {
+                        "Multiplies queue capacity per lane by 2.0"
+                    } else {
+                        "Multiplies queue capacity per lane by 1.5"
+                    }
+                    if (upgrade.description != targetDesc) upgrade.copy(description = targetDesc) else upgrade
+                }
+                "e_multi_target_mult" -> {
+                    val targetDesc = if (currentState.isHowLoudCanTheyGetUnlocked) {
+                        "Multiplies conversion target number by 2.0"
+                    } else {
+                        "Multiplies conversion target number by 1.5"
+                    }
+                    if (upgrade.description != targetDesc) upgrade.copy(description = targetDesc) else upgrade
+                }
+                else -> upgrade
+            }
+        }
 
         val updatedLaneCounts = calculateReplenishedLaneCounts(
             currentState.laneResidentsCount,
@@ -1112,6 +1172,8 @@ class GameEngine(
             isCompoundUnlocked = compoundUnlocked,
             isAutoSacrificeUnlocked = autoSacrificeUnlocked,
             currentMaxWorship = newMaxWorship,
+            upgrades = updatedUpgrades,
+            compoundItems = updatedCompoundItems,
             laneResidentsCount = updatedLaneCounts,
             activeResidents = updatedActiveResidents
         )
@@ -1350,7 +1412,12 @@ class GameEngine(
             lastDailyRewardClaimedTimestamp = loaded.lastDailyRewardClaimedTimestamp,
             isAutoSacrificeActive = loaded.isAutoSacrificeActive,
             tutorialStep = loaded.tutorialStep,
-            activeResidents = activeResidentsPool
+            activeResidents = activeResidentsPool,
+            commendationPoints = loaded.commendationPoints,
+            isCommendationsUnlocked = loaded.isCommendationsUnlocked,
+            isBrandNameGearUnlocked = loaded.isBrandNameGearUnlocked,
+            isBoomingBusinessUnlocked = loaded.isBoomingBusinessUnlocked,
+            isHowLoudCanTheyGetUnlocked = loaded.isHowLoudCanTheyGetUnlocked
         )
 
         recalculateUpgradeEffects()
@@ -1397,6 +1464,30 @@ class GameEngine(
 
     fun setTutorialStep(step: Int) {
         _gameState.value = _gameState.value.copy(tutorialStep = step)
+    }
+
+    fun setCommendationPoints(points: Int) {
+        _gameState.value = _gameState.value.copy(commendationPoints = points)
+    }
+
+    fun setCommendationsUnlocked(unlocked: Boolean) {
+        _gameState.value = _gameState.value.copy(isCommendationsUnlocked = unlocked)
+        recalculateUpgradeEffects()
+    }
+
+    fun setBrandNameGearUnlocked(unlocked: Boolean) {
+        _gameState.value = _gameState.value.copy(isBrandNameGearUnlocked = unlocked)
+        recalculateUpgradeEffects()
+    }
+
+    fun setBoomingBusinessUnlocked(unlocked: Boolean) {
+        _gameState.value = _gameState.value.copy(isBoomingBusinessUnlocked = unlocked)
+        recalculateUpgradeEffects()
+    }
+
+    fun setHowLoudCanTheyGetUnlocked(unlocked: Boolean) {
+        _gameState.value = _gameState.value.copy(isHowLoudCanTheyGetUnlocked = unlocked)
+        recalculateUpgradeEffects()
     }
 
     private fun generateResidentsPoolForRestoredState(

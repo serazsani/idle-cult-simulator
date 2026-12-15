@@ -42,7 +42,9 @@ fun PreacherCard(
     currentFollowersCount: Long,
     numberFormatMode: NumberFormatMode,
     onUnlockPreacher: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    rlyehPortalCount: Int = 0,
+    isBrandNameGearUnlocked: Boolean = false
 ) {
     val context = LocalContext.current
     val followerIconBitmap = remember(context) {
@@ -55,7 +57,11 @@ fun PreacherCard(
         }
     }
 
-    val requirementForNext = PreacherManager.calculateRequirementForPreacher(unlockedPreachersCount)
+    val requirementForNext = PreacherManager.calculateRequirementForPreacher(
+        unlockedPreachersCount,
+        rlyehPortalCount,
+        isBrandNameGearUnlocked
+    )
     val canUnlock = currentFollowersCount >= requirementForNext
 
     Box(

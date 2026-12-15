@@ -434,14 +434,49 @@ object GameConfig {
     }
 
     /**
+     * Returns description for a Compound item, dynamically updated if Brand Name Gear is unlocked.
+     */
+    fun getCompoundItemDescription(id: String, isBrandNameGearUnlocked: Boolean): String {
+        return when (id) {
+            "chest" -> "Tap to see what's inside!"
+            "occult_book" -> if (isBrandNameGearUnlocked) {
+                "+2% Eldritch Points gain on prestige. Gives +1% to total conversion rate per book."
+            } else {
+                "+2% Eldritch Points gain on prestige."
+            }
+            "fancy_ritual" -> if (isBrandNameGearUnlocked) {
+                "Reduces Supernatural upgrade costs by 2% multiplicatively. Adds +1 base target count."
+            } else {
+                "Reduces Supernatural upgrade costs by 2% multiplicatively."
+            }
+            "financing" -> if (isBrandNameGearUnlocked) {
+                "Reduces Worldly and Eldritch upgrade costs by 2% multiplicatively."
+            } else {
+                "Reduces Worldly upgrade costs by 2% multiplicatively."
+            }
+            "merch" -> if (isBrandNameGearUnlocked) {
+                "Improves follower efficiency (-0.01s income interval). Increases Slippery Coins multiplier (+5% per merch)."
+            } else {
+                "Improves follower efficiency (-0.01s income interval)."
+            }
+            "rlyeh_portal" -> if (isBrandNameGearUnlocked) {
+                "Allows sacrificed followers to stick around a while longer. Reduces preacher unlocking requirement (-2% per portal)."
+            } else {
+                "Allows sacrificed followers to stick around a while longer."
+            }
+            else -> ""
+        }
+    }
+
+    /**
      * Returns default list of Compound items.
      */
-    fun createDefaultCompoundItems(): List<CompoundItem> {
+    fun createDefaultCompoundItems(isBrandNameGearUnlocked: Boolean = false): List<CompoundItem> {
         return listOf(
             CompoundItem(
                 id = "chest",
                 name = "Care Package",
-                description = "Tap to see what's inside!",
+                description = getCompoundItemDescription("chest", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.chest,
                 count = 0,
                 maxCount = Int.MAX_VALUE
@@ -449,7 +484,7 @@ object GameConfig {
             CompoundItem(
                 id = "occult_book",
                 name = "Occult Book",
-                description = "Improves Eldritch Points gain on prestige (+2% per book).",
+                description = getCompoundItemDescription("occult_book", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.occult_book,
                 count = 0,
                 maxCount = Int.MAX_VALUE
@@ -457,7 +492,7 @@ object GameConfig {
             CompoundItem(
                 id = "fancy_ritual",
                 name = "Fancy Ritual",
-                description = "Reduces Supernatural upgrade costs by 2% multiplicatively.",
+                description = getCompoundItemDescription("fancy_ritual", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.fancy_ritual,
                 count = 0,
                 maxCount = Int.MAX_VALUE
@@ -465,7 +500,7 @@ object GameConfig {
             CompoundItem(
                 id = "financing",
                 name = "Financing",
-                description = "Reduces Worldly upgrade costs by 2% multiplicatively.",
+                description = getCompoundItemDescription("financing", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.financing,
                 count = 0,
                 maxCount = Int.MAX_VALUE
@@ -473,7 +508,7 @@ object GameConfig {
             CompoundItem(
                 id = "merch",
                 name = "Cult Merch",
-                description = "Improves follower efficiency (-0.01s income interval).",
+                description = getCompoundItemDescription("merch", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.merch,
                 count = 0,
                 maxCount = 20
@@ -481,7 +516,7 @@ object GameConfig {
             CompoundItem(
                 id = "rlyeh_portal",
                 name = "R'lyeh Portal",
-                description = "Allows sacrificed followers to stick around a while longer.",
+                description = getCompoundItemDescription("rlyeh_portal", isBrandNameGearUnlocked),
                 iconResId = com.example.idlecultsimulator.R.drawable.rlyeh_portal,
                 count = 0,
                 maxCount = 25

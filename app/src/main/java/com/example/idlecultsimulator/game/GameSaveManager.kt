@@ -45,6 +45,11 @@ class GameSaveManager(context: Context) {
         private const val KEY_PLAY_GAMES_PLAYER_ID = "play_games_player_id"
         private const val KEY_PLAY_GAMES_DISPLAY_NAME = "play_games_display_name"
         private const val KEY_PLAY_GAMES_ICON_URI = "play_games_icon_uri"
+        private const val KEY_COMMENDATION_POINTS = "commendation_points"
+        private const val KEY_IS_COMMENDATIONS_UNLOCKED = "is_commendations_unlocked"
+        private const val KEY_IS_BRAND_NAME_GEAR_UNLOCKED = "is_brand_name_gear_unlocked"
+        private const val KEY_IS_BOOMING_BUSINESS_UNLOCKED = "is_booming_business_unlocked"
+        private const val KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED = "is_how_loud_can_they_get_unlocked"
     }
 
     fun getLastSeenVersionCode(): Int {
@@ -130,6 +135,11 @@ class GameSaveManager(context: Context) {
             putLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, state.maxRunFollowersAtSummon)
             putBoolean(KEY_IS_AUTO_SACRIFICE_ACTIVE, state.isAutoSacrificeActive)
             putInt(KEY_TUTORIAL_STEP, state.tutorialStep)
+            putInt(KEY_COMMENDATION_POINTS, state.commendationPoints)
+            putBoolean(KEY_IS_COMMENDATIONS_UNLOCKED, state.isCommendationsUnlocked)
+            putBoolean(KEY_IS_BRAND_NAME_GEAR_UNLOCKED, state.isBrandNameGearUnlocked)
+            putBoolean(KEY_IS_BOOMING_BUSINESS_UNLOCKED, state.isBoomingBusinessUnlocked)
+            putBoolean(KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED, state.isHowLoudCanTheyGetUnlocked)
         }
     }
 
@@ -176,7 +186,13 @@ class GameSaveManager(context: Context) {
             upgrade.currentLevel = savedLevel
         }
 
-        val defaultItems = GameConfig.createDefaultCompoundItems()
+        val commendationPoints = prefs.getInt(KEY_COMMENDATION_POINTS, 0)
+        val isCommendationsUnlocked = prefs.getBoolean(KEY_IS_COMMENDATIONS_UNLOCKED, false)
+        val isBrandNameGearUnlocked = prefs.getBoolean(KEY_IS_BRAND_NAME_GEAR_UNLOCKED, false)
+        val isBoomingBusinessUnlocked = prefs.getBoolean(KEY_IS_BOOMING_BUSINESS_UNLOCKED, false)
+        val isHowLoudCanTheyGetUnlocked = prefs.getBoolean(KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED, false)
+
+        val defaultItems = GameConfig.createDefaultCompoundItems(isBrandNameGearUnlocked)
         defaultItems.forEach { item ->
             val savedCount = prefs.getInt("$KEY_ITEM_PREFIX${item.id}", 0)
             item.count = savedCount
@@ -239,7 +255,12 @@ class GameSaveManager(context: Context) {
             lastSavedTimestamp = lastSavedTimestamp,
             numberFormatModeStr = numberFormatModeStr,
             isAutoSacrificeActive = isAutoSacrificeActive,
-            tutorialStep = tutorialStep
+            tutorialStep = tutorialStep,
+            commendationPoints = commendationPoints,
+            isCommendationsUnlocked = isCommendationsUnlocked,
+            isBrandNameGearUnlocked = isBrandNameGearUnlocked,
+            isBoomingBusinessUnlocked = isBoomingBusinessUnlocked,
+            isHowLoudCanTheyGetUnlocked = isHowLoudCanTheyGetUnlocked
         )
     }
 
@@ -281,6 +302,11 @@ class GameSaveManager(context: Context) {
         val lastSavedTimestamp: Long,
         val numberFormatModeStr: String,
         val isAutoSacrificeActive: Boolean = false,
-        val tutorialStep: Int = 1
+        val tutorialStep: Int = 1,
+        val commendationPoints: Int = 0,
+        val isCommendationsUnlocked: Boolean = false,
+        val isBrandNameGearUnlocked: Boolean = false,
+        val isBoomingBusinessUnlocked: Boolean = false,
+        val isHowLoudCanTheyGetUnlocked: Boolean = false
     )
 }

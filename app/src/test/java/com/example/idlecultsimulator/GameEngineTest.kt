@@ -3,9 +3,11 @@ package com.example.idlecultsimulator
 import com.example.idlecultsimulator.game.GameEngine
 import com.example.idlecultsimulator.game.GameState
 import com.example.idlecultsimulator.game.OfflineProgressCalculator
+import com.example.idlecultsimulator.game.PreacherManager
 import com.example.idlecultsimulator.game.PrestigeSystem
 import com.example.idlecultsimulator.game.Resident
 import com.example.idlecultsimulator.game.UpgradeCategory
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -31,6 +33,9 @@ class GameEngineTest {
         // 1. Initially no preachers unlocked
         assertEquals(0, engine.gameState.value.unlockedPreachersCount)
         assertEquals(0, engine.gameState.value.activePreachersCount)
+
+        // Set converted followers to 100 to meet requirement for preacher 1
+        setGameState(engine, engine.gameState.value.copy(convertedFollowersCount = 100L))
 
         // 2. Unlock a preacher
         engine.unlockNextPreacher()
@@ -110,6 +115,12 @@ class GameEngineTest {
     @Test
     fun testOfflineProgressCalculation() {
         val engine = GameEngine()
+        val init = engine.gameState.value
+        setGameState(engine, init.copy(
+            totalResidentsInSettlement = 500L,
+            unconvertedResidentsCount = 400L,
+            convertedFollowersCount = 100L
+        ))
         engine.unlockNextPreacher() // 1 preacher
 
         val preConverted = engine.gameState.value.convertedFollowersCount
@@ -164,6 +175,7 @@ class GameEngineTest {
         assertEquals(1.0, engine.gameState.value.worshipPerTap, 0.001)
 
         // Unlock 1 normal preacher -> total preachers = 1. worshipPerTap becomes 1.0 + 0.5 * 1 = 1.5
+        setGameState(engine, engine.gameState.value.copy(convertedFollowersCount = 1000L))
         engine.unlockNextPreacher()
         assertEquals(1.5, engine.gameState.value.worshipPerTap, 0.001)
 
@@ -364,6 +376,7 @@ class GameEngineTest {
     @Test
     fun testFullOfflineConversionEmptiesLaneQueuesAndPreventsOverConversion() {
         val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(convertedFollowersCount = 100L))
         engine.unlockNextPreacher() // 1 preacher
 
         val state = engine.gameState.value
@@ -422,7 +435,7 @@ class GameEngineTest {
         assertEquals(0, chestItem.count)
         setGameState(engine, state.copy(compoundItems = items))
         // Cannot open when count is 0
-        assertNull(engine.openChest())
+        assertTrue(engine.openChest().isEmpty())
 
         // Set chest count = 5
         chestItem.count = 5
@@ -430,7 +443,7 @@ class GameEngineTest {
 
         // Open 1 chest
         val opened = engine.openChest()
-        assertNotNull(opened)
+        assertTrue(opened.isNotEmpty())
 
         val newState = engine.gameState.value
         val newChestCount = newState.compoundItems.find { it.id == "chest" }!!.count
@@ -1897,6 +1910,156 @@ class GameEngineTest {
 
         assertEquals("Tutorial step 6 should be preserved after prestige", 6, engine.gameState.value.tutorialStep)
         assertFalse("Tutorial should not be paused after prestige", engine.gameState.value.isTutorialPaused)
+    }
+
+    @Test
+    fun testBrandNameGearCarePackagesDoubleRoll() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        val chestItem = items.find { it.id == "chest" }!!
+        chestItem.count = 10
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items, isBrandNameGearUnlocked = false))
+
+        val resultSingle = engine.openChest()
+        val countSingle = resultSingle.sumOf { it.count }
+        assertEquals("Without Brand Name Gear, 1 chest awards 1 item (or 25 if jackpot)", if (resultSingle.any { it.id == "chest" && it.count == 25 }) 25 else 1, countSingle)
+
+        engine.setBrandNameGearUnlocked(true)
+        val itemsUnlocked = engine.gameState.value.compoundItems.map { it.copy() }
+        val chestItemUnlocked = itemsUnlocked.find { it.id == "chest" }!!
+        chestItemUnlocked.count = 10
+        setGameState(engine, engine.gameState.value.copy(compoundItems = itemsUnlocked, isBrandNameGearUnlocked = true))
+
+        val resultDouble = engine.openChest()
+        val countDouble = resultDouble.sumOf { it.count }
+        assertEquals("With Brand Name Gear, 1 chest awards 2 items (or 25 if jackpot)", if (resultDouble.any { it.id == "chest" && it.count == 25 }) 25 else 2, countDouble)
+    }
+
+    @Test
+    fun testBrandNameGearOccultBookBonus() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(money = 1000.0))
+        engine.buyUpgrade("w_tap_power") // base worshipPerTap = 2.0
+
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "occult_book" }!!.count = 10
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items))
+
+        engine.setBrandNameGearUnlocked(false)
+        val worshipLocked = engine.gameState.value.worshipPerTap
+        assertEquals(2.0, worshipLocked, 0.001)
+
+        engine.setBrandNameGearUnlocked(true)
+        val worshipUnlocked = engine.gameState.value.worshipPerTap
+        assertEquals(2.20, worshipUnlocked, 0.001)
+    }
+
+    @Test
+    fun testBrandNameGearFancyRitualsBonus() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "fancy_ritual" }!!.count = 3
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items, isBrandNameGearUnlocked = false))
+
+        assertEquals(1, engine.gameState.value.multiTargetCount)
+
+        engine.setBrandNameGearUnlocked(true)
+        assertEquals(4, engine.gameState.value.multiTargetCount)
+    }
+
+    @Test
+    fun testBrandNameGearFinancingEldritchDiscount() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "financing" }!!.count = 5
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items, isBrandNameGearUnlocked = false))
+
+        val eldritchUpgrade = engine.gameState.value.upgrades.find { it.category == UpgradeCategory.ELDRITCH }!!
+        val costWithoutBrandName = engine.gameState.value.getUpgradeCost(eldritchUpgrade)
+        assertEquals(eldritchUpgrade.baseCost, costWithoutBrandName, 0.001)
+
+        engine.setBrandNameGearUnlocked(true)
+        val costWithBrandName = engine.gameState.value.getUpgradeCost(eldritchUpgrade)
+        val expectedCost = eldritchUpgrade.baseCost * 0.98.pow(5.0)
+        assertEquals(expectedCost, costWithBrandName, 0.001)
+    }
+
+    @Test
+    fun testBrandNameGearCultMerchSlipperyCoinsMultiplier() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "merch" }!!.count = 20
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items, isBrandNameGearUnlocked = false))
+
+        assertEquals(2.0, engine.gameState.value.slipperyCoinsMultiplier, 0.001)
+
+        engine.setBrandNameGearUnlocked(true)
+        assertEquals(4.0, engine.gameState.value.slipperyCoinsMultiplier, 0.001)
+    }
+
+    @Test
+    fun testBrandNameGearRlyehPortalPreacherRequirementReduction() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "rlyeh_portal" }!!.count = 25
+        setGameState(engine, engine.gameState.value.copy(compoundItems = items, isBrandNameGearUnlocked = false))
+
+        val baseReq = PreacherManager.calculateRequirementForPreacher(0)
+        assertEquals(100L, baseReq)
+        assertEquals(100L, engine.gameState.value.nextPreacherRequirement)
+
+        engine.setBrandNameGearUnlocked(true)
+        assertEquals(50L, engine.gameState.value.nextPreacherRequirement)
+    }
+
+    @Test
+    fun testCompoundItemDescriptionsUpdateWithBrandNameGear() {
+        val engine = GameEngine()
+        val itemsLocked = engine.gameState.value.compoundItems
+        assertTrue(itemsLocked.find { it.id == "occult_book" }!!.description.contains("+2% Eldritch Points"))
+        assertFalse(itemsLocked.find { it.id == "occult_book" }!!.description.contains("total conversion rate"))
+
+        engine.setBrandNameGearUnlocked(true)
+        val itemsUnlocked = engine.gameState.value.compoundItems
+        assertTrue(itemsUnlocked.find { it.id == "occult_book" }!!.description.contains("total conversion rate"))
+        assertTrue(itemsUnlocked.find { it.id == "fancy_ritual" }!!.description.contains("base target count"))
+        assertTrue(itemsUnlocked.find { it.id == "financing" }!!.description.contains("Eldritch upgrade costs"))
+        assertTrue(itemsUnlocked.find { it.id == "merch" }!!.description.contains("Slippery Coins multiplier"))
+        assertTrue(itemsUnlocked.find { it.id == "rlyeh_portal" }!!.description.contains("preacher unlocking requirement"))
+    }
+
+    @Test
+    fun testBoomingBusinessSkillIncreasesLaneCapMultiplier() {
+        val engine = GameEngine()
+        val upgrades = engine.gameState.value.upgrades.map { it.copy() }
+        upgrades.find { it.id == "e_lane_cap_mult" }!!.currentLevel = 2
+        setGameState(engine, engine.gameState.value.copy(upgrades = upgrades, isBoomingBusinessUnlocked = false))
+        engine.setBoomingBusinessUnlocked(false)
+
+        assertEquals(2, engine.gameState.value.laneCapacity)
+
+        engine.setBoomingBusinessUnlocked(true)
+        assertEquals(4, engine.gameState.value.laneCapacity)
+
+        val upgradeDesc = engine.gameState.value.upgrades.find { it.id == "e_lane_cap_mult" }!!.description
+        assertTrue(upgradeDesc.contains("by 2.0"))
+    }
+
+    @Test
+    fun testHowLoudCanTheyGetSkillIncreasesMultiTargetMultiplier() {
+        val engine = GameEngine()
+        val upgrades = engine.gameState.value.upgrades.map { it.copy() }
+        upgrades.find { it.id == "e_multi_target_mult" }!!.currentLevel = 2
+        setGameState(engine, engine.gameState.value.copy(upgrades = upgrades, isHowLoudCanTheyGetUnlocked = false))
+        engine.setHowLoudCanTheyGetUnlocked(false)
+
+        assertEquals(2, engine.gameState.value.multiTargetCount)
+
+        engine.setHowLoudCanTheyGetUnlocked(true)
+        assertEquals(4, engine.gameState.value.multiTargetCount)
+
+        val upgradeDesc = engine.gameState.value.upgrades.find { it.id == "e_multi_target_mult" }!!.description
+        assertTrue(upgradeDesc.contains("by 2.0"))
     }
 }
 

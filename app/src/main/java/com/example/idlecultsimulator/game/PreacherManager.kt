@@ -11,11 +11,19 @@ object PreacherManager {
     /**
      * Calculates the required converted followers in the current settlement
      * to unlock the preacher at [preacherIndex] (0-indexed).
-     * Formula: round(100 * 1.75^n)
+     * Formula: round(100 * 1.75^n * (1 - rlyehPortalDiscount))
      */
-    fun calculateRequirementForPreacher(preacherIndex: Int): Long {
+    fun calculateRequirementForPreacher(
+        preacherIndex: Int,
+        rlyehPortalCount: Int = 0,
+        isBrandNameGearUnlocked: Boolean = false
+    ): Long {
         if (preacherIndex < 0) return 0L
-        val req = 100.0 * 1.75.pow(preacherIndex.toDouble())
+        val baseReq = 100.0 * 1.75.pow(preacherIndex.toDouble())
+        val discountPct = if (isBrandNameGearUnlocked) {
+            (rlyehPortalCount.coerceAtMost(25) * 0.02)
+        } else 0.0
+        val req = baseReq * (1.0 - discountPct)
         return req.roundToLong()
     }
 

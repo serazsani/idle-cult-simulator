@@ -42,8 +42,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showUpdateNotes = MutableStateFlow(false)
     val showUpdateNotes: StateFlow<Boolean> = _showUpdateNotes.asStateFlow()
 
-    private val _carePackageReward = MutableStateFlow<CompoundItem?>(null)
-    val carePackageReward: StateFlow<CompoundItem?> = _carePackageReward.asStateFlow()
+    private val _carePackageReward = MutableStateFlow<List<CompoundItem>?>(null)
+    val carePackageReward: StateFlow<List<CompoundItem>?> = _carePackageReward.asStateFlow()
 
     private val _playGamesAccountState = MutableStateFlow(PlayGamesAccountState())
     val playGamesAccountState: StateFlow<PlayGamesAccountState> = _playGamesAccountState.asStateFlow()
@@ -344,15 +344,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openChest() {
-        val reward = engine.openChest()
-        if (reward != null) {
-            _carePackageReward.value = reward
+        val rewards = engine.openChest()
+        if (rewards.isNotEmpty()) {
+            _carePackageReward.value = rewards
             saveGame()
         }
     }
 
     fun dismissCarePackageReward() {
         _carePackageReward.value = null
+    }
+
+    fun setCommendationsUnlocked(unlocked: Boolean) {
+        engine.setCommendationsUnlocked(unlocked)
+        saveGame()
+    }
+
+    fun setBrandNameGearUnlocked(unlocked: Boolean) {
+        engine.setBrandNameGearUnlocked(unlocked)
+        saveGame()
+    }
+
+    fun setBoomingBusinessUnlocked(unlocked: Boolean) {
+        engine.setBoomingBusinessUnlocked(unlocked)
+        saveGame()
+    }
+
+    fun setHowLoudCanTheyGetUnlocked(unlocked: Boolean) {
+        engine.setHowLoudCanTheyGetUnlocked(unlocked)
+        saveGame()
     }
 
     fun dismissUpdateNotes() {

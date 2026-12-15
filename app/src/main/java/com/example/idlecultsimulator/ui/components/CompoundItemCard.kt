@@ -37,6 +37,7 @@ import com.example.idlecultsimulator.ui.theme.MoneyYellow
 fun CompoundItemCard(
     item: CompoundItem,
     onClick: (() -> Unit)? = null,
+    showMaxCount: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isChest = item.id == "chest"
@@ -116,7 +117,7 @@ fun CompoundItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val countText = if (item.maxCount < Int.MAX_VALUE) {
+                    val countText = if (showMaxCount && item.maxCount < Int.MAX_VALUE) {
                         "x${item.count}/${item.maxCount}"
                     } else {
                         "x${item.count}"

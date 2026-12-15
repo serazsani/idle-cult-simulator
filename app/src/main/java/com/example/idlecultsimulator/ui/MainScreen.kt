@@ -96,7 +96,7 @@ fun MainScreen(
 
     carePackageReward?.let { reward ->
         CarePackageRewardDialog(
-            item = reward,
+            items = reward,
             onClaim = { viewModel.dismissCarePackageReward() }
         )
     }

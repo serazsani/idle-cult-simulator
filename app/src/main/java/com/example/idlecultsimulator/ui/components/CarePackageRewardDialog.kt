@@ -27,7 +27,7 @@ import com.example.idlecultsimulator.ui.theme.FaithPurple
 
 @Composable
 fun CarePackageRewardDialog(
-    item: CompoundItem,
+    items: List<CompoundItem>,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -45,10 +45,16 @@ fun CarePackageRewardDialog(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CompoundItemCard(
-                    item = item,
-                    onClick = null
-                )
+                items.forEachIndexed { index, item ->
+                    if (index > 0) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+                    CompoundItemCard(
+                        item = item,
+                        onClick = null,
+                        showMaxCount = false
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -71,4 +77,17 @@ fun CarePackageRewardDialog(
             }
         }
     }
+}
+
+@Composable
+fun CarePackageRewardDialog(
+    item: CompoundItem,
+    onClaim: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    CarePackageRewardDialog(
+        items = listOf(item),
+        onClaim = onClaim,
+        modifier = modifier
+    )
 }

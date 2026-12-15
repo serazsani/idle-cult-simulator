@@ -104,6 +104,8 @@ fun WorldlyUpgradesScreen(
                         currentFollowersCount = gameState.convertedFollowersCount,
                         numberFormatMode = numberFormatMode,
                         onUnlockPreacher = onUnlockPreacher,
+                        rlyehPortalCount = gameState.rlyehPortalCount,
+                        isBrandNameGearUnlocked = gameState.isBrandNameGearUnlocked,
                         modifier = Modifier.padding(vertical = 6.dp)
                     )
                 }

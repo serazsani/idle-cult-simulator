@@ -72,7 +72,13 @@ data class GameState(
     val tutorialStep: Int = 1,
     val isStep3Active: Boolean = false,
     val laneResidentsCount: List<Long> = listOf(0L, 0L, 0L, 0L, 0L, 0L),
-    val activeResidents: List<Resident> = emptyList()
+    val activeResidents: List<Resident> = emptyList(),
+
+    val commendationPoints: Int = 0,
+    val isCommendationsUnlocked: Boolean = false,
+    val isBrandNameGearUnlocked: Boolean = false,
+    val isBoomingBusinessUnlocked: Boolean = false,
+    val isHowLoudCanTheyGetUnlocked: Boolean = false
 ) {
     val financingCount: Int
         get() = compoundItems.find { it.id == "financing" }?.count ?: 0
@@ -89,11 +95,25 @@ data class GameState(
     val rlyehPortalCount: Int
         get() = compoundItems.find { it.id == "rlyeh_portal" }?.count ?: 0
 
+    val slipperyCoinsMultiplier: Double
+        get() = if (isBrandNameGearUnlocked) {
+            2.0 * (1.0 + 0.05 * merchCount.coerceAtMost(20))
+        } else {
+            2.0
+        }
+
+    val nextPreacherRequirement: Long
+        get() = PreacherManager.calculateRequirementForPreacher(
+            unlockedPreachersCount,
+            rlyehPortalCount,
+            isBrandNameGearUnlocked
+        )
+
     fun getUpgradeCost(upgrade: Upgrade): Double {
         val discountMultiplier = when (upgrade.category) {
             UpgradeCategory.WORLDLY -> 0.98.pow(financingCount.toDouble())
             UpgradeCategory.SUPERNATURAL -> 0.98.pow(fancyRitualCount.toDouble())
-            UpgradeCategory.ELDRITCH -> 1.0
+            UpgradeCategory.ELDRITCH -> if (isBrandNameGearUnlocked) 0.98.pow(financingCount.toDouble()) else 1.0
         }
         return upgrade.getCost(discountMultiplier)
     }

@@ -37,6 +37,8 @@ import com.example.idlecultsimulator.ui.NumberFormatMode
 import com.example.idlecultsimulator.ui.NumberFormatter
 import com.example.idlecultsimulator.ui.components.CthulhuPrestigeDialog
 import com.example.idlecultsimulator.ui.components.MenuBackgroundTile
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import com.example.idlecultsimulator.ui.components.UpgradeCard
 import com.example.idlecultsimulator.ui.theme.EldritchGreen
 
@@ -46,6 +48,7 @@ fun EldritchGiftsScreen(
     numberFormatMode: NumberFormatMode,
     onBuyUpgrade: (String) -> Unit,
     onSummonGreatOne: () -> Unit,
+    onOpenCommendations: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showPrestigeDialog by remember { mutableStateOf(false) }
@@ -99,40 +102,65 @@ fun EldritchGiftsScreen(
                     .fillMaxSize()
                     .padding(horizontal = 12.dp)
             ) {
-                // Pinned Summon Button at top of list
+                // Pinned Summon Button at top of list (Row with Commendations button if unlocked)
                 item {
                     val canSummon = gameState.canPrestige
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(84.dp)
-                            .padding(vertical = 6.dp)
-                            .clickable(enabled = canSummon) { showPrestigeDialog = true },
-                        contentAlignment = Alignment.Center
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.summon_button),
-                            contentDescription = "Summon the Great One",
-                            contentScale = ContentScale.FillBounds,
+                        Box(
                             modifier = Modifier
-                                .matchParentSize()
-                                .alpha(if (canSummon) 1.0f else 0.55f)
-                        )
-
-                        if (!canSummon) {
-                            Box(
+                                .weight(if (gameState.isCommendationsUnlocked) 0.8f else 1.0f)
+                                .fillMaxHeight()
+                                .clickable(enabled = canSummon) { showPrestigeDialog = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.summon_button),
+                                contentDescription = "Summon the Great One",
+                                contentScale = ContentScale.FillBounds,
                                 modifier = Modifier
                                     .matchParentSize()
-                                    .background(Color.Black.copy(alpha = 0.35f))
+                                    .alpha(if (canSummon) 1.0f else 0.55f)
+                            )
+
+                            if (!canSummon) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .background(Color.Black.copy(alpha = 0.35f))
+                                )
+                            }
+
+                            Text(
+                                text = "Summon the Great One",
+                                color = EldritchGreen,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
                             )
                         }
 
-                        Text(
-                            text = "Summon the Great One",
-                            color = EldritchGreen,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
-                        )
+                        if (gameState.isCommendationsUnlocked) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .weight(0.2f)
+                                    .fillMaxHeight()
+                                    .clickable { onOpenCommendations() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.commendations_icon),
+                                    contentDescription = "Commendations",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                     }
                 }
 
