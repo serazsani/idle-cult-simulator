@@ -375,6 +375,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveGame()
     }
 
+    fun setVipSacrificeUnlocked(unlocked: Boolean) {
+        engine.setVipSacrificeUnlocked(unlocked)
+        saveGame()
+    }
+
     fun dismissUpdateNotes() {
         _showUpdateNotes.value = false
     }

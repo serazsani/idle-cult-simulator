@@ -78,7 +78,8 @@ data class GameState(
     val isCommendationsUnlocked: Boolean = false,
     val isBrandNameGearUnlocked: Boolean = false,
     val isBoomingBusinessUnlocked: Boolean = false,
-    val isHowLoudCanTheyGetUnlocked: Boolean = false
+    val isHowLoudCanTheyGetUnlocked: Boolean = false,
+    val isVipSacrificeUnlocked: Boolean = false
 ) {
     val financingCount: Int
         get() = compoundItems.find { it.id == "financing" }?.count ?: 0
@@ -199,7 +200,12 @@ data class GameState(
      * Eldritch Points that will be awarded if "Summon the Great One" is performed now.
      */
     val pendingEldritchPointsOnPrestige: Long
-        get() = PrestigeSystem.calculateEldritchPoints(totalRunConvertedResidents, occultBookCount)
+        get() = PrestigeSystem.calculateEldritchPoints(
+            totalRunConverted = totalRunConvertedResidents,
+            occultBookCount = occultBookCount,
+            activePreachersCount = activePreachersCount,
+            isVipSacrificeUnlocked = isVipSacrificeUnlocked
+        )
 
     /**
      * Indicates if the game flow is paused during tutorial steps 1, 2, 3 (when active), and 4.

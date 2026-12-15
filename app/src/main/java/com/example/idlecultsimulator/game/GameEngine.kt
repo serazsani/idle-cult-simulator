@@ -915,7 +915,8 @@ class GameEngine(
             isCommendationsUnlocked = currentState.isCommendationsUnlocked,
             isBrandNameGearUnlocked = currentState.isBrandNameGearUnlocked,
             isBoomingBusinessUnlocked = currentState.isBoomingBusinessUnlocked,
-            isHowLoudCanTheyGetUnlocked = currentState.isHowLoudCanTheyGetUnlocked
+            isHowLoudCanTheyGetUnlocked = currentState.isHowLoudCanTheyGetUnlocked,
+            isVipSacrificeUnlocked = currentState.isVipSacrificeUnlocked
         )
 
         recalculateUpgradeEffects()
@@ -1417,7 +1418,8 @@ class GameEngine(
             isCommendationsUnlocked = loaded.isCommendationsUnlocked,
             isBrandNameGearUnlocked = loaded.isBrandNameGearUnlocked,
             isBoomingBusinessUnlocked = loaded.isBoomingBusinessUnlocked,
-            isHowLoudCanTheyGetUnlocked = loaded.isHowLoudCanTheyGetUnlocked
+            isHowLoudCanTheyGetUnlocked = loaded.isHowLoudCanTheyGetUnlocked,
+            isVipSacrificeUnlocked = loaded.isVipSacrificeUnlocked
         )
 
         recalculateUpgradeEffects()
@@ -1487,6 +1489,11 @@ class GameEngine(
 
     fun setHowLoudCanTheyGetUnlocked(unlocked: Boolean) {
         _gameState.value = _gameState.value.copy(isHowLoudCanTheyGetUnlocked = unlocked)
+        recalculateUpgradeEffects()
+    }
+
+    fun setVipSacrificeUnlocked(unlocked: Boolean) {
+        _gameState.value = _gameState.value.copy(isVipSacrificeUnlocked = unlocked)
         recalculateUpgradeEffects()
     }
 

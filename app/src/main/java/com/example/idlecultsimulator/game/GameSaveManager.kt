@@ -50,6 +50,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_IS_BRAND_NAME_GEAR_UNLOCKED = "is_brand_name_gear_unlocked"
         private const val KEY_IS_BOOMING_BUSINESS_UNLOCKED = "is_booming_business_unlocked"
         private const val KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED = "is_how_loud_can_they_get_unlocked"
+        private const val KEY_IS_VIP_SACRIFICE_UNLOCKED = "is_vip_sacrifice_unlocked"
     }
 
     fun getLastSeenVersionCode(): Int {
@@ -140,6 +141,7 @@ class GameSaveManager(context: Context) {
             putBoolean(KEY_IS_BRAND_NAME_GEAR_UNLOCKED, state.isBrandNameGearUnlocked)
             putBoolean(KEY_IS_BOOMING_BUSINESS_UNLOCKED, state.isBoomingBusinessUnlocked)
             putBoolean(KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED, state.isHowLoudCanTheyGetUnlocked)
+            putBoolean(KEY_IS_VIP_SACRIFICE_UNLOCKED, state.isVipSacrificeUnlocked)
         }
     }
 
@@ -191,6 +193,7 @@ class GameSaveManager(context: Context) {
         val isBrandNameGearUnlocked = prefs.getBoolean(KEY_IS_BRAND_NAME_GEAR_UNLOCKED, false)
         val isBoomingBusinessUnlocked = prefs.getBoolean(KEY_IS_BOOMING_BUSINESS_UNLOCKED, false)
         val isHowLoudCanTheyGetUnlocked = prefs.getBoolean(KEY_IS_HOW_LOUD_CAN_THEY_GET_UNLOCKED, false)
+        val isVipSacrificeUnlocked = prefs.getBoolean(KEY_IS_VIP_SACRIFICE_UNLOCKED, false)
 
         val defaultItems = GameConfig.createDefaultCompoundItems(isBrandNameGearUnlocked)
         defaultItems.forEach { item ->
@@ -260,7 +263,8 @@ class GameSaveManager(context: Context) {
             isCommendationsUnlocked = isCommendationsUnlocked,
             isBrandNameGearUnlocked = isBrandNameGearUnlocked,
             isBoomingBusinessUnlocked = isBoomingBusinessUnlocked,
-            isHowLoudCanTheyGetUnlocked = isHowLoudCanTheyGetUnlocked
+            isHowLoudCanTheyGetUnlocked = isHowLoudCanTheyGetUnlocked,
+            isVipSacrificeUnlocked = isVipSacrificeUnlocked
         )
     }
 
@@ -307,6 +311,7 @@ class GameSaveManager(context: Context) {
         val isCommendationsUnlocked: Boolean = false,
         val isBrandNameGearUnlocked: Boolean = false,
         val isBoomingBusinessUnlocked: Boolean = false,
-        val isHowLoudCanTheyGetUnlocked: Boolean = false
+        val isHowLoudCanTheyGetUnlocked: Boolean = false,
+        val isVipSacrificeUnlocked: Boolean = false
     )
 }

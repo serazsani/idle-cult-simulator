@@ -2061,6 +2061,46 @@ class GameEngineTest {
         val upgradeDesc = engine.gameState.value.upgrades.find { it.id == "e_multi_target_mult" }!!.description
         assertTrue(upgradeDesc.contains("by 2.0"))
     }
+
+    @Test
+    fun testVipSacrificeSkillBonusEldritchPointsOnPrestige() {
+        val engine = GameEngine()
+        val runConverted = 100_000L
+        val occultBooks = 0
+        val preachers = 10
+
+        val basePointsWithoutVip = PrestigeSystem.calculateEldritchPoints(
+            totalRunConverted = runConverted,
+            occultBookCount = occultBooks,
+            activePreachersCount = preachers,
+            isVipSacrificeUnlocked = false
+        )
+
+        val pointsWithVip = PrestigeSystem.calculateEldritchPoints(
+            totalRunConverted = runConverted,
+            occultBookCount = occultBooks,
+            activePreachersCount = preachers,
+            isVipSacrificeUnlocked = true
+        )
+
+        val expectedPointsWithVip = PrestigeSystem.calculateEldritchPoints(
+            totalRunConverted = 110_000L,
+            occultBookCount = occultBooks
+        )
+
+        assertEquals(expectedPointsWithVip, pointsWithVip)
+        assertTrue("VIP Sacrifice should yield more Eldritch Points with active preachers", pointsWithVip > basePointsWithoutVip)
+
+        setGameState(engine, engine.gameState.value.copy(
+            totalRunConvertedResidents = runConverted,
+            unlockedPreachersCount = preachers,
+            activePreachersCount = preachers,
+            isVipSacrificeUnlocked = true
+        ))
+
+        assertEquals(expectedPointsWithVip, engine.gameState.value.pendingEldritchPointsOnPrestige)
+        assertEquals("Raw total run converted statistic should remain unchanged", runConverted, engine.gameState.value.totalRunConvertedResidents)
+    }
 }
 
 
