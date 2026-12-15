@@ -412,22 +412,62 @@ class GameEngine(
     ): Long {
         if (maxCanConvert <= 0) return 0L
 
-        val targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
+        var targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
 
-        val didConvert: Boolean = if (worshipPower >= currentMaxWorship) {
-            true
-        } else {
-            val frontResident = targetsInLane.firstOrNull()
-            frontResident?.addWorship(worshipPower) ?: true
+        if (targetsInLane.isEmpty()) {
+            val newResident = Resident(
+                id = "resident_${Random.nextInt(100000, 999999)}",
+                laneIndex = targetLane,
+                maxWorship = currentMaxWorship,
+                currentWorship = 0.0,
+                skinVariant = Random.nextInt(0, 5),
+                hairVariant = Random.nextInt(0, 5),
+                shirtVariant = Random.nextInt(0, 6),
+                pantsVariant = Random.nextInt(0, 5)
+            )
+            updatedResidents.add(newResident)
+            targetsInLane = listOf(newResident)
         }
 
-        if (didConvert) {
-            for (resident in targetsInLane.take(maxCanConvert)) {
+        val frontResident = targetsInLane.first()
+        val currentWorship = frontResident.currentWorship
+        val newWorship = currentWorship + worshipPower
+
+        if (newWorship >= currentMaxWorship) {
+            val targetsToConvert = targetsInLane.take(maxCanConvert)
+            for (resident in targetsToConvert) {
                 resident.isConverted = true
                 resident.currentWorship = currentMaxWorship
             }
+
+            val leftoverWorship = (newWorship - currentMaxWorship)
+                .coerceAtMost(currentMaxWorship - 0.001)
+                .coerceAtLeast(0.0)
+
+            if (leftoverWorship > 0.0) {
+                val remainingInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
+                val nextFront = remainingInLane.firstOrNull() ?: run {
+                    val newResident = Resident(
+                        id = "resident_${Random.nextInt(100000, 999999)}",
+                        laneIndex = targetLane,
+                        maxWorship = currentMaxWorship,
+                        currentWorship = 0.0,
+                        skinVariant = Random.nextInt(0, 5),
+                        hairVariant = Random.nextInt(0, 5),
+                        shirtVariant = Random.nextInt(0, 6),
+                        pantsVariant = Random.nextInt(0, 5)
+                    )
+                    updatedResidents.add(newResident)
+                    newResident
+                }
+                nextFront.currentWorship = leftoverWorship
+            }
+
             return maxCanConvert.toLong()
         } else {
+            for (resident in targetsInLane.take(maxCanConvert)) {
+                resident.currentWorship = newWorship
+            }
             return 0L
         }
     }
@@ -582,8 +622,9 @@ class GameEngine(
                         excess--
                     }
                 }
-            } else if (mathQueueInLane >= 4L && currentUnconvertedInLane < minOf(4, maxAllowed)) {
-                val needed = minOf(4, maxAllowed) - currentUnconvertedInLane
+            } else if (mathQueueInLane > 0L && currentUnconvertedInLane < minOf(4, maxAllowed)) {
+                val targetCount = minOf(4, maxAllowed)
+                val needed = targetCount - currentUnconvertedInLane
                 repeat(needed) {
                     result.add(
                         Resident(
@@ -612,25 +653,6 @@ class GameEngine(
                 if (!resident.isConverted) {
                     resident.isConverted = true
                     resident.currentWorship = maxWorship
-                }
-            }
-        }
-
-        val allConverted = updatedResidents.filter { it.isConverted }
-        if (allConverted.isEmpty()) return
-
-        if (currentUnconverted >= 5L) {
-            // When queue is >= 5, only convert the FIRST sprite in each lane per action, resetting extra converted sprites
-            val lanesHandled = mutableSetOf<Int>()
-            for (resident in updatedResidents) {
-                if (resident.isConverted) {
-                    if (resident.laneIndex !in lanesHandled) {
-                        lanesHandled.add(resident.laneIndex)
-                    } else {
-                        // Reset extra converted resident in the same lane so its sprite is preserved
-                        resident.isConverted = false
-                        resident.currentWorship = 0.0
-                    }
                 }
             }
         }

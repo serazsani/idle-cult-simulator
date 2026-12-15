@@ -1192,6 +1192,58 @@ class GameEngineTest {
     }
 
     @Test
+    fun testPreacherConversionPartialWorshipAndLeftoverCarryoverAcrossTicks() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+
+        val visualResidents = MutableList(30) { index ->
+            Resident(
+                id = "res_$index",
+                laneIndex = index % 6,
+                maxWorship = 100.0
+            )
+        }
+
+        setGameState(engine, state.copy(
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            preacherTickIntervalSec = 1.0,
+            laneCapacity = 20,
+            multiTargetCount = 5,
+            worshipPerTap = 40.0,
+            currentMaxWorship = 100.0,
+            unconvertedResidentsCount = 100L,
+            convertedFollowersCount = 0L,
+            laneResidentsCount = listOf(20L, 20L, 20L, 20L, 20L, 20L),
+            activeResidents = visualResidents
+        ))
+
+        // Tick 1: 40 worship added to Lane 0 -> 40/100 (unconverted)
+        engine.tick(1.0)
+        var s = engine.gameState.value
+        assertEquals(0L, s.convertedFollowersCount)
+        assertEquals(100L, s.unconvertedResidentsCount)
+        val frontLane0Tick1 = s.activeResidents.first { it.laneIndex == 0 && !it.isConverted }
+        assertEquals(40.0, frontLane0Tick1.currentWorship, 0.001)
+
+        // Tick 2: 40 more worship added -> 80/100 (unconverted)
+        engine.tick(1.0)
+        s = engine.gameState.value
+        assertEquals(0L, s.convertedFollowersCount)
+        assertEquals(100L, s.unconvertedResidentsCount)
+        val frontLane0Tick2 = s.activeResidents.first { it.laneIndex == 0 && !it.isConverted }
+        assertEquals(80.0, frontLane0Tick2.currentWorship, 0.001)
+
+        // Tick 3: 40 more worship added -> 120 >= 100. Batch of 5 converts! Leftover 20 carries over to next batch
+        engine.tick(1.0)
+        s = engine.gameState.value
+        assertEquals(5L, s.convertedFollowersCount)
+        assertEquals(95L, s.unconvertedResidentsCount)
+        val frontLane0Tick3 = s.activeResidents.first { it.laneIndex == 0 && !it.isConverted }
+        assertEquals(20.0, frontLane0Tick3.currentWorship, 0.001)
+    }
+
+    @Test
     fun testAchievementsBabyStepsAndMyEvilLair() {
         val engine = GameEngine()
         val initialChests = engine.gameState.value.compoundItems.find { it.id == "chest" }?.count ?: 0

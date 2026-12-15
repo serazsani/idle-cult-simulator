@@ -98,6 +98,12 @@ object VersionNotes {
             notes = listOf(
                 "Huge sacrifice yield buff!"
             )
+        ),
+        VersionNote(
+            version = "1.13",
+            notes = listOf(
+                "Fixed preacher batch conversion"
+            )
         )
     )
 
