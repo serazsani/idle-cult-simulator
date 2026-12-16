@@ -69,6 +69,7 @@ data class GameState(
     val totalEldritchPointsObtained: Long = 0L,
     val totalDailyChestsClaimed: Long = 0L,
     val lastDailyRewardClaimedTimestamp: Long = 0L,
+    val chestsSinceLastJackpot: Int = 0,
     val tutorialStep: Int = 1,
     val isStep3Active: Boolean = false,
     val laneResidentsCount: List<Long> = listOf(0L, 0L, 0L, 0L, 0L, 0L),

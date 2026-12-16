@@ -737,6 +737,7 @@ class GameEngine(
     /**
      * Consumes 1 Care Package (chest).
      * Has a 2% chance to award 25 new Care Packages, otherwise awards random eligible non-chest items.
+     * Safeguards: disabled if fewer than 25 chests opened since last jackpot; guaranteed after 50 chests with no jackpot.
      * With Brand Name Gear unlocked, non-jackpot rolls twice for 2 random items instead of 1.
      * Returns list of items awarded, or empty list if chest cannot be opened.
      */
@@ -750,7 +751,14 @@ class GameEngine(
         chestItem.count--
 
         val resultRewards = mutableListOf<CompoundItem>()
-        val isJackpot = Random.nextDouble() < 0.02
+        val currentChestsSinceJackpot = currentState.chestsSinceLastJackpot
+        val isJackpot = when {
+            currentChestsSinceJackpot < 25 -> false
+            currentChestsSinceJackpot >= 70 -> true
+            else -> Random.nextDouble() < 0.02
+        }
+
+        val nextChestsSinceJackpot = if (isJackpot) 0 else currentChestsSinceJackpot + 1
 
         if (isJackpot) {
             chestItem.count += 25
@@ -777,7 +785,10 @@ class GameEngine(
             }
         }
 
-        _gameState.value = currentState.copy(compoundItems = items)
+        _gameState.value = currentState.copy(
+            compoundItems = items,
+            chestsSinceLastJackpot = nextChestsSinceJackpot
+        )
         recalculateUpgradeEffects()
         return resultRewards
     }
@@ -907,6 +918,7 @@ class GameEngine(
             totalEldritchPointsObtained = newTotalEldritchObtained,
             totalDailyChestsClaimed = currentState.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = currentState.lastDailyRewardClaimedTimestamp,
+            chestsSinceLastJackpot = currentState.chestsSinceLastJackpot,
             isAutoSacrificeActive = currentState.isAutoSacrificeActive,
             tutorialStep = currentState.tutorialStep,
             laneResidentsCount = newLaneCounts,
@@ -1408,6 +1420,7 @@ class GameEngine(
             totalEldritchPointsObtained = loaded.totalEldritchObtained,
             totalDailyChestsClaimed = loaded.totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = loaded.lastDailyRewardClaimedTimestamp,
+            chestsSinceLastJackpot = loaded.chestsSinceLastJackpot,
             isAutoSacrificeActive = loaded.isAutoSacrificeActive,
             tutorialStep = loaded.tutorialStep,
             activeResidents = activeResidentsPool,

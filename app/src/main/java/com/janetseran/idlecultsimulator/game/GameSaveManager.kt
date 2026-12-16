@@ -37,6 +37,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_TOTAL_ELDRITCH_OBTAINED = "total_eldritch_obtained"
         private const val KEY_TOTAL_DAILY_CHESTS_CLAIMED = "total_daily_chests_claimed"
         private const val KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP = "last_daily_reward_claimed_timestamp"
+        private const val KEY_CHESTS_SINCE_LAST_JACKPOT = "chests_since_last_jackpot"
         private const val KEY_IS_AUTO_SACRIFICE_ACTIVE = "is_auto_sacrifice_active"
         private const val KEY_TUTORIAL_STEP = "tutorial_step"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
@@ -110,6 +111,7 @@ class GameSaveManager(context: Context) {
             putLong(KEY_TOTAL_ELDRITCH_OBTAINED, state.totalEldritchPointsObtained)
             putLong(KEY_TOTAL_DAILY_CHESTS_CLAIMED, state.totalDailyChestsClaimed)
             putLong(KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP, state.lastDailyRewardClaimedTimestamp)
+            putInt(KEY_CHESTS_SINCE_LAST_JACKPOT, state.chestsSinceLastJackpot)
 
             state.upgrades.forEach { upgrade ->
                 putInt("$KEY_UPGRADE_PREFIX${upgrade.id}", upgrade.currentLevel)
@@ -167,6 +169,7 @@ class GameSaveManager(context: Context) {
         val totalEldritchObtained = prefs.getLong(KEY_TOTAL_ELDRITCH_OBTAINED, 0L)
         val totalDailyChestsClaimed = prefs.getLong(KEY_TOTAL_DAILY_CHESTS_CLAIMED, 0L)
         val lastDailyRewardClaimed = prefs.getLong(KEY_LAST_DAILY_REWARD_CLAIMED_TIMESTAMP, 0L)
+        val chestsSinceLastJackpot = prefs.getInt(KEY_CHESTS_SINCE_LAST_JACKPOT, 0)
 
         val savedMaxWorldlyCost = prefs.getString(KEY_MAX_WORLDLY_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
         val savedMaxRunFollowersAtSummon = prefs.getLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, 0L)
@@ -256,6 +259,7 @@ class GameSaveManager(context: Context) {
             totalEldritchObtained = totalEldritchObtained,
             totalDailyChestsClaimed = totalDailyChestsClaimed,
             lastDailyRewardClaimedTimestamp = lastDailyRewardClaimed,
+            chestsSinceLastJackpot = chestsSinceLastJackpot,
             lastSavedTimestamp = lastSavedTimestamp,
             numberFormatModeStr = numberFormatModeStr,
             isAutoSacrificeActive = isAutoSacrificeActive,
@@ -301,6 +305,7 @@ class GameSaveManager(context: Context) {
         val totalEldritchObtained: Long,
         val totalDailyChestsClaimed: Long,
         val lastDailyRewardClaimedTimestamp: Long,
+        val chestsSinceLastJackpot: Int = 0,
         val lastSavedTimestamp: Long,
         val numberFormatModeStr: String,
         val isAutoSacrificeActive: Boolean = false,

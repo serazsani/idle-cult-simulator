@@ -107,7 +107,7 @@ fun UpgradeCard(
                 modifier = Modifier.weight(1.0f)
             ) {
                 Text(
-                    text = "${upgrade.name} (${upgrade.currentLevel})",
+                    text = "${upgrade.name} ${if (upgrade.maxLevel > 1) upgrade.currentLevel + 1 else ""}",
                     color = currencyColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,

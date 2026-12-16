@@ -199,28 +199,6 @@ object GameConfig {
                 maxLevel = 45
             ),
             Upgrade(
-                id = "s_money_yield",
-                name = "Deep pockets",
-                description = "+50% Money yield",
-                category = UpgradeCategory.SUPERNATURAL,
-                effectType = UpgradeEffectType.MONEY_YIELD_MULTIPLIER,
-                baseCost = 25.0,
-                costMultiplier = 1.40,
-                effectValuePerLevel = 0.50,
-                maxLevel = 500
-            ),
-            Upgrade(
-                id = "s_follower_speed",
-                name = "Spend like no tomorrow!",
-                description = "-0.10s Follower income interval",
-                category = UpgradeCategory.SUPERNATURAL,
-                effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
-                baseCost = 50.0,
-                costMultiplier = 2.50,
-                effectValuePerLevel = 0.10,
-                maxLevel = 20
-            ),
-            Upgrade(
                 id = "s_sacrifice_yield",
                 name = "Leftovers",
                 description = "+10% all Sacrifice yield",
@@ -229,6 +207,17 @@ object GameConfig {
                 baseCost = 50.0,
                 costMultiplier = 1.70,
                 effectValuePerLevel = 0.1,
+                maxLevel = 500
+            ),
+            Upgrade(
+                id = "s_money_yield",
+                name = "Deep pockets",
+                description = "+50% Money yield",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.MONEY_YIELD_MULTIPLIER,
+                baseCost = 25.0,
+                costMultiplier = 1.40,
+                effectValuePerLevel = 0.50,
                 maxLevel = 500
             ),
             Upgrade(
@@ -241,6 +230,17 @@ object GameConfig {
                 costMultiplier = 1.80,
                 effectValuePerLevel = 0.25,
                 maxLevel = 500
+            ),
+            Upgrade(
+                id = "s_follower_speed",
+                name = "Spend like no tomorrow!",
+                description = "-0.10s Follower income interval",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.FOLLOWER_INTERVAL_REDUCTION,
+                baseCost = 50.0,
+                costMultiplier = 2.50,
+                effectValuePerLevel = 0.10,
+                maxLevel = 20
             ),
             Upgrade(
                 id = "s_bring_your_mom",

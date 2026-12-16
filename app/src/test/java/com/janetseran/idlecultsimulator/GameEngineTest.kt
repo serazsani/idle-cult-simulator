@@ -449,13 +449,56 @@ class GameEngineTest {
         val newChestCount = newState.compoundItems.find { it.id == "chest" }!!.count
         val totalOtherItemsCount = newState.compoundItems.filter { it.id != "chest" }.sumOf { it.count }
 
-        // Either jackpot (chest count becomes 29, totalOtherItems = 0) or normal reward (chest count becomes 4, totalOtherItems = 1)
-        if (newChestCount == 29) {
-            assertEquals(0, totalOtherItemsCount)
-        } else {
-            assertEquals(4, newChestCount)
-            assertEquals(1, totalOtherItemsCount)
+        // Since chestsSinceLastJackpot < 25 (0), jackpot is disabled; normal reward (chest count becomes 4, totalOtherItems = 1)
+        assertEquals(4, newChestCount)
+        assertEquals(1, totalOtherItemsCount)
+        assertEquals(1, newState.chestsSinceLastJackpot)
+    }
+
+    @Test
+    fun testJackpotDisabledWhenChestsSinceLastJackpotLessThan25() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+        val items = state.compoundItems.map { it.copy() }
+        val chestItem = items.find { it.id == "chest" }!!
+        chestItem.count = 30
+        setGameState(engine, state.copy(compoundItems = items, chestsSinceLastJackpot = 0))
+
+        // Open 25 chests sequentially - none should be jackpot because chestsSinceLastJackpot starts at 0 (< 25)
+        repeat(25) { i ->
+            val prevCounter = engine.gameState.value.chestsSinceLastJackpot
+            assertEquals(i, prevCounter)
+            val rewards = engine.openChest()
+            assertFalse("Chest opening $i should not roll jackpot when count < 25", rewards.any { it.id == "chest" })
+            assertEquals(i + 1, engine.gameState.value.chestsSinceLastJackpot)
         }
+        assertEquals(25, engine.gameState.value.chestsSinceLastJackpot)
+    }
+
+    @Test
+    fun testJackpotGuaranteedWhenChestsSinceLastJackpotReaches70() {
+        val engine = GameEngine()
+        val state = engine.gameState.value
+        val items = state.compoundItems.map { it.copy() }
+        val chestItem = items.find { it.id == "chest" }!!
+        chestItem.count = 1
+        setGameState(engine, state.copy(compoundItems = items, chestsSinceLastJackpot = 70))
+
+        val rewards = engine.openChest()
+        assertTrue("Opening chest when chestsSinceLastJackpot >= 70 must guarantee jackpot", rewards.any { it.id == "chest" && it.count == 25 })
+        assertEquals("Chests since last jackpot counter must reset to 0 after jackpot", 0, engine.gameState.value.chestsSinceLastJackpot)
+        assertEquals(25, engine.gameState.value.compoundItems.find { it.id == "chest" }!!.count)
+    }
+
+    @Test
+    fun testChestsSinceLastJackpotPersistsAcrossPrestige() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            totalRunConvertedResidents = 600L,
+            chestsSinceLastJackpot = 17
+        ))
+        engine.summonGreatOnePrestige()
+        assertEquals(17, engine.gameState.value.chestsSinceLastJackpot)
     }
 
     @Test

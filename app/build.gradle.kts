@@ -25,7 +25,7 @@ android {
                     "androidx.**",
                     "kotlin.**",
                     "kotlinx.**",
-                    "com.jannetseran.idlecultsimulator.**")
+                    "com.janetseran.idlecultsimulator.**")
             }
         }
     }
