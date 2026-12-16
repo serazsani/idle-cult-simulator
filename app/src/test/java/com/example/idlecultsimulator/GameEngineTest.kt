@@ -1832,6 +1832,72 @@ class GameEngineTest {
     }
 
     @Test
+    fun testAutoSacrificeOfflineProgressDoesNotTriggerWhenNotUnlocked() {
+        val engine = GameEngine()
+        val questsWithHighestLevel10 = engine.gameState.value.quests.map {
+            if (it.id == "q_settlement_level") it.copy(currentProgress = 10.0) else it
+        }
+        val state = engine.gameState.value
+        setGameState(engine, state.copy(
+            settlementLevel = 1,
+            quests = questsWithHighestLevel10,
+            isAutoSacrificeActive = true,
+            convertedFollowersCount = state.totalResidentsInSettlement,
+            unconvertedResidentsCount = 0L
+        ))
+        assertFalse("Auto sacrifice should be locked", engine.gameState.value.isAutoSacrificeUnlocked)
+        assertTrue("Auto sacrifice active setting is true", engine.gameState.value.isAutoSacrificeActive)
+        assertTrue("Settlement level is below highest level", engine.gameState.value.isBelowFurthestLevel)
+
+        val result = engine.applyOfflineProgress(3600.0)
+
+        assertEquals("Should perform 0 sacrifices because feature is locked", 0L, result.totalSacrificesPerformed)
+        assertEquals("Settlement level should remain 1", 1, result.finalSettlementLevel)
+        assertEquals("Settlement level in engine state should remain 1", 1, engine.gameState.value.settlementLevel)
+    }
+
+    @Test
+    fun testOfflineProgressCalculatorDirectCallRequiresBothUnlockedAndEnabled() {
+        val resultLocked = OfflineProgressCalculator.calculateOfflineProgress(
+            offlineDurationSec = 3600.0,
+            maxOfflineHours = 4.0,
+            initialSettlementLevel = 1,
+            highestSettlementLevel = 10,
+            totalSettlementResidents = 10L,
+            initialConvertedFollowers = 10L,
+            activePreachers = 1,
+            preacherIntervalSec = 1.0,
+            worshipPerTap = 1.0,
+            maxWorship = 1.0,
+            followerIntervalSec = 1.0,
+            incomePerFollower = 1.0,
+            isAutoSacrificeEnabled = true,
+            isAutoSacrificeUnlocked = false
+        )
+        assertEquals(0L, resultLocked.totalSacrificesPerformed)
+        assertEquals(1, resultLocked.finalSettlementLevel)
+
+        val resultUnlocked = OfflineProgressCalculator.calculateOfflineProgress(
+            offlineDurationSec = 3600.0,
+            maxOfflineHours = 4.0,
+            initialSettlementLevel = 1,
+            highestSettlementLevel = 10,
+            totalSettlementResidents = 10L,
+            initialConvertedFollowers = 10L,
+            activePreachers = 1,
+            preacherIntervalSec = 1.0,
+            worshipPerTap = 1.0,
+            maxWorship = 1.0,
+            followerIntervalSec = 1.0,
+            incomePerFollower = 1.0,
+            isAutoSacrificeEnabled = true,
+            isAutoSacrificeUnlocked = true
+        )
+        assertTrue(resultUnlocked.totalSacrificesPerformed > 0L)
+        assertTrue(resultUnlocked.finalSettlementLevel > 1)
+    }
+
+    @Test
     fun testTutorialStepFlow1Through5() {
         val engine = GameEngine(initialTutorialStep = 1)
         setGameState(engine, engine.gameState.value.copy(worshipPerTap = 10.0))

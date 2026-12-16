@@ -949,7 +949,7 @@ class GameEngine(
             targetsPerAction = currentState.multiTargetCount,
             initialFollowerProgressSec = currentState.followerIncomeProgressSec,
             initialPreacherProgressSec = currentState.preacherIncomeProgressSec,
-            isAutoSacrificeEnabled = currentState.isAutoSacrificeUnlocked && currentState.isAutoSacrificeActive,
+            isAutoSacrificeEnabled = currentState.isAutoSacrificeActive,
             initialSettlementLevel = currentState.settlementLevel,
             highestSettlementLevel = currentState.highestSettlementLevel,
             sacrificeMultiplierBonus = currentState.sacrificeMultiplierBonus,

@@ -111,7 +111,7 @@ object OfflineProgressCalculator {
         var powerPerPreacherTick = computePowerPerTick(currentMaxWorship)
 
         fun tryAutoSacrifice(): Boolean {
-            if (isAutoSacrificeEnabled && currentSettlementLevel < highestSettlementLevel && unconvertedCount <= 0L && currentConverted > 0L) {
+            if (isAutoSacrificeUnlocked && isAutoSacrificeEnabled && currentSettlementLevel < highestSettlementLevel && unconvertedCount <= 0L && currentConverted > 0L) {
                 val (mReward, fReward) = GameConfig.calculateSacrificeReward(
                     followersCount = currentConverted,
                     settlementLevel = currentSettlementLevel,
