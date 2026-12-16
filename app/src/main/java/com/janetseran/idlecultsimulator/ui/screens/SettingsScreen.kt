@@ -1,0 +1,249 @@
+package com.janetseran.idlecultsimulator.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.janetseran.idlecultsimulator.auth.PlayGamesAccountState
+import com.janetseran.idlecultsimulator.ui.NumberFormatMode
+import com.janetseran.idlecultsimulator.ui.components.MenuBackgroundTile
+import com.janetseran.idlecultsimulator.ui.theme.BlueGear
+import com.janetseran.idlecultsimulator.ui.theme.BrightPurpleBorder
+import com.janetseran.idlecultsimulator.ui.theme.FaithPurple
+
+@Composable
+fun SettingsScreen(
+    currentFormatMode: NumberFormatMode,
+    onFormatModeSelected: (NumberFormatMode) -> Unit,
+    modifier: Modifier = Modifier,
+    playGamesAccountState: PlayGamesAccountState = PlayGamesAccountState(),
+    onConnectPlayGames: () -> Unit = {},
+    onDisconnectPlayGames: () -> Unit = {},
+    onSimulateOffline: (Double) -> Unit = {},
+    onClearSave: () -> Unit = {}
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        MenuBackgroundTile()
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "SETTINGS",
+                color = BlueGear,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            // Number Display Format Options Box
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "Number Display Mode",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Option 1: Standard (k, m, b, t, q, qi, sx...)
+                NumberFormatOptionRow(
+                    label = "Standard (k, m, b, t, q, qi, sx...)",
+                    selected = currentFormatMode == NumberFormatMode.STANDARD,
+                    onClick = { onFormatModeSelected(NumberFormatMode.STANDARD) }
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Option 2: Scientific (1.00e3, 1.00e6, 1.00e9...)
+                NumberFormatOptionRow(
+                    label = "Scientific (x10^3, x10^6, x10^9...)",
+                    selected = currentFormatMode == NumberFormatMode.SCIENTIFIC,
+                    onClick = { onFormatModeSelected(NumberFormatMode.SCIENTIFIC) }
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Option 3: Alphabetic (a, b, c, d... aa, ab...)
+                NumberFormatOptionRow(
+                    label = "Letters (a, b, c, d... aa, ab...)",
+                    selected = currentFormatMode == NumberFormatMode.ALPHABETIC,
+                    onClick = { onFormatModeSelected(NumberFormatMode.ALPHABETIC) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Google Play Games Account Box
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "GOOGLE PLAY GAMES",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (playGamesAccountState.isConnected) {
+                    Text(
+                        text = "Connected as: ${playGamesAccountState.displayName ?: "Cult Leader"}",
+                        color = Color.Green,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+
+                    if (!playGamesAccountState.playerId.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Player ID: ${playGamesAccountState.playerId}",
+                            color = Color.LightGray,
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = onDisconnectPlayGames,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = "Disconnect / Switch Account", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text(
+                        text = "Status: Not Connected",
+                        color = Color.LightGray,
+                        fontSize = 14.sp
+                    )
+
+                    if (!playGamesAccountState.errorMessage.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = playGamesAccountState.errorMessage,
+                            color = Color.Yellow.copy(alpha = 0.8f),
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = onConnectPlayGames,
+                        colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (playGamesAccountState.isLoading) "Connecting..." else "Connect Google Play Account",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Testing & Debug Section
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "GAME DATA",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "Resetting the save data removes ALL progress!",
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
+
+                // Reset Save Data
+                Button(
+                    onClick = { onClearSave() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "RESET SAVE DATA", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumberFormatOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 4.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = BlueGear, unselectedColor = Color.Gray)
+        )
+        Text(
+            text = label,
+            color = if (selected) Color.White else Color.LightGray,
+            fontSize = 14.sp
+        )
+    }
+}

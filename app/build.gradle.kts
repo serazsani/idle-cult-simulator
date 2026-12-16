@@ -4,13 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.idlecultsimulator"
-    compileSdk {
-        version = release(37)
-    }
+    namespace = "com.janetseran.idlecultsimulator"
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.idlecultsimulator"
+        applicationId = "com.janetseran.idlecultsimulator"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
@@ -23,7 +21,11 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                packageScope = setOf(
+                    "androidx.**",
+                    "kotlin.**",
+                    "kotlinx.**",
+                    "com.jannetseran.idlecultsimulator.**")
             }
         }
     }
