@@ -29,7 +29,6 @@ object GameConfig {
     const val MAX_OFFLINE_TIME_CAP_HOURS: Double = 24.0
 
     // Scaling Multipliers per Level (Tiered scaling for satisfying progression)
-    private const val BASE_RESIDENT_COUNT_SCALING_FACTOR: Double = 2.0
     private const val BASE_WORSHIP_SCALING_FACTOR: Double = 1.75
     private const val SACRIFICE_REWARD_SCALING_FACTOR: Double = 1.35
 
@@ -39,11 +38,14 @@ object GameConfig {
 
     /**
      * Returns the resident scaling factor step for moving into a given level.
+     * Scales gradually from 2.0x (levels 1-5) to 1.95x (levels 6-10) to 1.90x (level 11+).
      */
     private fun getResidentScalingFactorForLevel(level: Int): Double {
-        val tier = ((level - 1) / 5).coerceAtLeast(0)
-        val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
-        return BASE_RESIDENT_COUNT_SCALING_FACTOR + (tier * 0.2) + (advancedTier * 0.1)
+        return when {
+            level <= 5 -> 2.0
+            level <= 10 -> 1.95
+            else -> 1.90
+        }
     }
 
     /**
@@ -456,12 +458,12 @@ object GameConfig {
                 "Reduces Worldly upgrade costs by 2% multiplicatively."
             }
             "merch" -> if (isBrandNameGearUnlocked) {
-                "Improves follower efficiency (-0.01s income interval). Increases Slippery Coins multiplier (+5% per merch)."
+                "Improves follower efficiency (-0.01s income interval). Increases Slippery Coins multiplier by +5%."
             } else {
                 "Improves follower efficiency (-0.01s income interval)."
             }
             "rlyeh_portal" -> if (isBrandNameGearUnlocked) {
-                "Allows sacrificed followers to stick around a while longer. Reduces preacher unlocking requirement (-2% per portal)."
+                "Allows sacrificed followers to stick around a while longer. Reduces preacher unlocking requirement by 2%."
             } else {
                 "Allows sacrificed followers to stick around a while longer."
             }
@@ -663,7 +665,7 @@ object GameConfig {
             Commendation(
                 id = "c_booming_business",
                 name = "Booming Business",
-                description = "Increases the multi/level of Non-Euclidean queueing to 2.",
+                description = "Increases the multi/level of Non-Euclidean queueing from 1.5 to 2.",
                 cost = 1,
                 prerequisiteIds = listOf("c_brand_name_gear")
             ),
@@ -677,7 +679,7 @@ object GameConfig {
             Commendation(
                 id = "c_how_loud_can_they_get",
                 name = "How loud can they get?",
-                description = "Increases the multi/level of H.P.L book signing to 2.",
+                description = "Increases the multi/level of H.P.L book signing from 1.5 to 2.",
                 cost = 1,
                 prerequisiteIds = listOf("c_vip_sacrifice")
             )

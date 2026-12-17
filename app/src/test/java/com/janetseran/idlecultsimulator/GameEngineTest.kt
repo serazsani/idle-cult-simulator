@@ -847,19 +847,27 @@ class GameEngineTest {
         assertEquals(800L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(5))
         assertEquals(46.8945, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(5), 0.001)
 
-        // Level 6: Tier 1 (scale factors 2.20 for residents, 1.90 for worship)
-        // 800 * 2.20 = 1760 residents
-        // 46.89453125 * 1.90 = 89.0996 max worship
-        assertEquals(1760L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
+        // Level 6: Resident factor drops to 1.95x (800 * 1.95 = 1560)
+        // Worship factor is 1.90 (46.89453125 * 1.90 = 89.0996)
+        assertEquals(1560L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(6))
         assertEquals(89.0996, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(6), 0.001)
 
-        // Level 10
-        assertEquals(41229L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
+        // Level 10 (Town end): 22,556 residents
+        assertEquals(22556L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(10))
         assertEquals(1161.1550, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(10), 0.001)
 
-        // Level 11
-        assertEquals(98950L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
+        // Level 11 (City start): Resident factor drops to 1.90x (22556 * 1.90 = 42,856)
+        assertEquals(42856L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(11))
         assertEquals(2380.3678, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(11), 0.001)
+
+        // Level 20 (Metro end): ~13.8M residents (13,829,264)
+        assertEquals(13829264L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(20))
+
+        // Level 25 (Country end): ~342.4M residents (342,426,257)
+        assertEquals(342426257L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(25))
+
+        // Level 30 (Planet end): ~8.478B residents (8,478,813,114)
+        assertEquals(8478813114L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(30))
     }
 
     @Test
