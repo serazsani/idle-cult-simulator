@@ -1,5 +1,6 @@
 package com.janetseran.idlecultsimulator.ui.screens
 
+import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,9 +21,11 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +48,11 @@ fun SettingsScreen(
     onSimulateOffline: (Double) -> Unit = {},
     onClearSave: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val isDebugBuild = remember(context) {
+        (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         MenuBackgroundTile()
 
@@ -187,7 +195,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Debug Tools Section (Debug Build Only)
-            if (com.janetseran.idlecultsimulator.BuildConfig.DEBUG) {
+            if (isDebugBuild) {
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Column(
@@ -228,6 +236,7 @@ fun SettingsScreen(
                         )
                     }
                 }
+                // Game Data Section (Reset Save Data)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -249,6 +258,8 @@ fun SettingsScreen(
                         color = Color.LightGray,
                         fontSize = 12.sp
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Reset Save Data
                     Button(
