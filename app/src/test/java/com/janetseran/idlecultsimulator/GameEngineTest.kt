@@ -2217,6 +2217,150 @@ class GameEngineTest {
         assertEquals(expectedPointsWithVip, engine.gameState.value.pendingEldritchPointsOnPrestige)
         assertEquals("Raw total run converted statistic should remain unchanged", runConverted, engine.gameState.value.totalRunConvertedResidents)
     }
+
+    @Test
+    fun testApplyCommendationsAndUpdatePoints() {
+        val engine = GameEngine()
+        val newCommendations = mapOf(
+            "c_rocket_surgery" to true,
+            "c_brand_name_gear" to true,
+            "c_booming_business" to false,
+            "c_vip_sacrifice" to false,
+            "c_how_loud_can_they_get" to false
+        )
+        engine.applyCommendations(newCommendations, 3)
+
+        assertEquals(3, engine.gameState.value.commendationPoints)
+        assertTrue(engine.gameState.value.isCommendationUnlocked("c_rocket_surgery"))
+        assertTrue(engine.gameState.value.isCommendationUnlocked("c_brand_name_gear"))
+        assertFalse(engine.gameState.value.isCommendationUnlocked("c_booming_business"))
+    }
+
+    @Test
+    fun testSummonGreatOnePrestigeForcedWhenUnderMinimumFollowers() {
+        val engine = GameEngine()
+        // Set converted followers to 50 (below minimum 500)
+        setGameState(engine, engine.gameState.value.copy(
+            totalRunConvertedResidents = 50L,
+            settlementLevel = 5,
+            money = 1000.0
+        ))
+        assertFalse(engine.gameState.value.canPrestige)
+
+        // Standard prestige should fail
+        val standardResult = engine.summonGreatOnePrestige(force = false)
+        assertFalse(standardResult)
+        assertEquals(5, engine.gameState.value.settlementLevel)
+
+        // Forced prestige should succeed
+        val forcedResult = engine.summonGreatOnePrestige(force = true)
+        assertTrue(forcedResult)
+        assertEquals(1, engine.gameState.value.settlementLevel)
+        assertEquals(0.0, engine.gameState.value.money, 0.001)
+    }
+
+    @Test
+    fun testSacrificeLevel30UnlocksCommendationsAndAwardsFirstPoint() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            settlementLevel = 30,
+            totalResidentsInSettlement = 100L,
+            convertedFollowersCount = 100L,
+            unconvertedResidentsCount = 0L,
+            highestSacrificedLevel = 0,
+            commendationPoints = 0,
+            isCommendationsUnlocked = false
+        ))
+
+        val result = engine.sacrificeSettlement()
+        assertTrue(result)
+
+        val state = engine.gameState.value
+        assertEquals("Level should remain 30 due to level cap", 30, state.settlementLevel)
+        assertTrue("isLevelCapSacrificed should be true", state.isLevelCapSacrificed)
+        assertTrue("isCommendationsUnlocked should be true", state.isCommendationsUnlocked)
+        assertEquals("Should receive 1 commendation point", 1, state.commendationPoints)
+        assertEquals("highestSacrificedLevel should be 30", 30, state.highestSacrificedLevel)
+        assertTrue("Tab highlight should be active for tutorial", state.isCommendationTabHighlightActive)
+    }
+
+    @Test
+    fun testSacrificeLevel30SecondTimeDoesNotAwardExtraPoint() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            settlementLevel = 30,
+            totalResidentsInSettlement = 100L,
+            convertedFollowersCount = 100L,
+            unconvertedResidentsCount = 0L,
+            highestSacrificedLevel = 30,
+            commendationPoints = 1,
+            isCommendationsUnlocked = true
+        ))
+
+        val result = engine.sacrificeSettlement()
+        assertTrue(result)
+
+        val state = engine.gameState.value
+        assertEquals("Should remain at 1 point because 30 was already sacrificed previously", 1, state.commendationPoints)
+        assertEquals(30, state.highestSacrificedLevel)
+    }
+
+    @Test
+    fun testSacrificeLevel31WithRocketSurgeryAwardsPointAndAdvancesLevel() {
+        val engine = GameEngine()
+        val commendations = engine.gameState.value.commendations.toMutableMap()
+        commendations["c_rocket_surgery"] = true
+
+        setGameState(engine, engine.gameState.value.copy(
+            settlementLevel = 31,
+            totalResidentsInSettlement = 100L,
+            convertedFollowersCount = 100L,
+            unconvertedResidentsCount = 0L,
+            highestSacrificedLevel = 30,
+            commendationPoints = 0,
+            isCommendationsUnlocked = true,
+            commendations = commendations
+        ))
+
+        assertEquals(35, engine.gameState.value.maxSettlementLevelCap)
+
+        val result = engine.sacrificeSettlement()
+        assertTrue(result)
+
+        val state = engine.gameState.value
+        assertEquals("Level should advance to 32", 32, state.settlementLevel)
+        assertFalse("isLevelCapSacrificed should be false", state.isLevelCapSacrificed)
+        assertEquals("highestSacrificedLevel should update to 31", 31, state.highestSacrificedLevel)
+        assertEquals("Should earn 1 commendation point for level 31", 1, state.commendationPoints)
+    }
+
+    @Test
+    fun testSacrificeLevel35WithRocketSurgeryTriggersLevelCapFadedScreenWithoutTutorialHighlight() {
+        val engine = GameEngine()
+        val commendations = engine.gameState.value.commendations.toMutableMap()
+        commendations["c_rocket_surgery"] = true
+
+        setGameState(engine, engine.gameState.value.copy(
+            settlementLevel = 35,
+            totalResidentsInSettlement = 100L,
+            convertedFollowersCount = 100L,
+            unconvertedResidentsCount = 0L,
+            highestSacrificedLevel = 34,
+            commendationPoints = 4,
+            isCommendationsUnlocked = true,
+            commendations = commendations
+        ))
+
+        val result = engine.sacrificeSettlement()
+        assertTrue(result)
+
+        val state = engine.gameState.value
+        assertEquals("Level should remain 35", 35, state.settlementLevel)
+        assertTrue("isLevelCapSacrificed should be true", state.isLevelCapSacrificed)
+        assertEquals("highestSacrificedLevel should update to 35", 35, state.highestSacrificedLevel)
+        assertEquals("Commendation points should increase to 5", 5, state.commendationPoints)
+        assertFalse("Tutorial highlight should not be triggered for level 35", state.isCommendationTabHighlightActive)
+    }
 }
 
 

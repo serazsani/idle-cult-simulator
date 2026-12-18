@@ -77,8 +77,21 @@ data class GameState(
 
     val commendationPoints: Int = 0,
     val isCommendationsUnlocked: Boolean = false,
-    val commendations: Map<String, Boolean> = GameConfig.createDefaultCommendationsMap()
+    val commendations: Map<String, Boolean> = GameConfig.createDefaultCommendationsMap(),
+
+    val highestSacrificedLevel: Int = 0,
+    val isLevelCapSacrificed: Boolean = false,
+    val isCommendationTabHighlightActive: Boolean = false,
+    val isCommendationIconHighlightActive: Boolean = false
 ) {
+    val maxSettlementLevelCap: Int
+        get() {
+            val bonus = GameConfig.createDefaultCommendations()
+                .filter { isCommendationUnlocked(it.id) }
+                .sumOf { it.levelCapBonus }
+            return GameConfig.BASE_MAX_SETTLEMENT_LEVEL + bonus
+        }
+
     fun isCommendationUnlocked(id: String): Boolean = commendations[id] == true
 
     fun isCommendationAvailable(commendation: Commendation): Boolean {

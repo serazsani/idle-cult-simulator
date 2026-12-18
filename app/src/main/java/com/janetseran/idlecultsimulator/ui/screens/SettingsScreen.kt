@@ -38,6 +38,7 @@ fun SettingsScreen(
     currentFormatMode: NumberFormatMode,
     onFormatModeSelected: (NumberFormatMode) -> Unit,
     modifier: Modifier = Modifier,
+    maxOfflineHours: Double = 4.0,
     playGamesAccountState: PlayGamesAccountState = PlayGamesAccountState(),
     onConnectPlayGames: () -> Unit = {},
     onDisconnectPlayGames: () -> Unit = {},
@@ -185,37 +186,79 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Testing & Debug Section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = "GAME DATA",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+            // Debug Tools Section (Debug Build Only)
+            if (com.janetseran.idlecultsimulator.BuildConfig.DEBUG) {
+                Spacer(modifier = Modifier.height(20.dp))
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Resetting the save data removes ALL progress!",
-                    color = Color.LightGray,
-                    fontSize = 12.sp
-                )
-
-                // Reset Save Data
-                Button(
-                    onClick = { onClearSave() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .border(2.dp, Color(0xFFFF9800), RoundedCornerShape(10.dp))
+                        .padding(16.dp)
                 ) {
-                    Text(text = "RESET SAVE DATA", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "DEBUG TOOLS (DEBUG BUILD ONLY)",
+                        color = Color(0xFFFF9800),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Instantly simulates offline progress for the maximum offline time limit (${maxOfflineHours.toInt()}h).",
+                        color = Color.LightGray,
+                        fontSize = 12.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { onSimulateOffline(maxOfflineHours * 3600.0) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "SIMULATE MAX OFFLINE TIME (${maxOfflineHours.toInt()} Hours)",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .border(2.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = "GAME DATA",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Resetting the save data removes ALL progress!",
+                        color = Color.LightGray,
+                        fontSize = 12.sp
+                    )
+
+                    // Reset Save Data
+                    Button(
+                        onClick = { onClearSave() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = "RESET SAVE DATA", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

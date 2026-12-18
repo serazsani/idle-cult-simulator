@@ -817,7 +817,10 @@ class GameEngine(
         val portalCount = currentState.rlyehPortalCount.coerceAtMost(25)
         val bonusFollowers = kotlin.math.floor(currentFollowers * (portalCount * 0.01)).toLong()
 
-        val nextLevel = currentLevel + 1
+        val maxCap = currentState.maxSettlementLevelCap
+        val isAtCap = currentLevel >= maxCap
+
+        val nextLevel = if (isAtCap) currentLevel else currentLevel + 1
         val nextStage = SettlementStage.fromLevel(nextLevel)
         val nextTotalResidents = GameConfig.calculateMaxResidents(nextLevel)
         val nextMaxWorship = GameConfig.calculateMaxWorship(nextLevel, currentState.worshipReductionPct)
@@ -836,6 +839,23 @@ class GameEngine(
 
         val newTotalSacrifices = currentState.totalSacrificesCount + 1L
 
+        val prevHighestSacrificed = currentState.highestSacrificedLevel
+        var newHighestSacrificed = prevHighestSacrificed
+        var pointsToAdd = 0
+        var unlockCommendationsNow = currentState.isCommendationsUnlocked
+        var triggerCommendationTabHighlight = currentState.isCommendationTabHighlightActive
+
+        if (currentLevel >= 30 && currentLevel > prevHighestSacrificed) {
+            val baseline = maxOf(29, prevHighestSacrificed)
+            pointsToAdd = currentLevel - baseline
+            newHighestSacrificed = currentLevel
+
+            if (!currentState.isCommendationsUnlocked) {
+                unlockCommendationsNow = true
+                triggerCommendationTabHighlight = true
+            }
+        }
+
         _gameState.value = currentState.copy(
             settlementLevel = nextLevel,
             stage = nextStage,
@@ -851,7 +871,12 @@ class GameEngine(
             followerIncomeProgressSec = 0.0,
             preacherIncomeProgressSec = 0.0,
             laneResidentsCount = newLaneCounts,
-            activeResidents = newResidentsPool
+            activeResidents = newResidentsPool,
+            highestSacrificedLevel = newHighestSacrificed,
+            isLevelCapSacrificed = isAtCap,
+            commendationPoints = currentState.commendationPoints + pointsToAdd,
+            isCommendationsUnlocked = unlockCommendationsNow,
+            isCommendationTabHighlightActive = triggerCommendationTabHighlight
         )
         recalculateUpgradeEffects()
         evaluateQuests()
@@ -864,9 +889,9 @@ class GameEngine(
      * Resets settlement level, money, faith, normal preachers, worldly/supernatural upgrades.
      * Awards Eldritch Points and preserves Eldritch Gift upgrades & Super Preachers.
      */
-    fun summonGreatOnePrestige(): Boolean {
+    fun summonGreatOnePrestige(force: Boolean = false): Boolean {
         val currentState = _gameState.value
-        if (!currentState.canPrestige) return false
+        if (!force && !currentState.canPrestige) return false
 
         val pointsEarned = currentState.pendingEldritchPointsOnPrestige
         val newEldritchPoints = currentState.eldritchPoints + pointsEarned
@@ -925,7 +950,11 @@ class GameEngine(
             activeResidents = newResidentsPool,
             commendationPoints = currentState.commendationPoints,
             isCommendationsUnlocked = currentState.isCommendationsUnlocked,
-            commendations = currentState.commendations
+            commendations = currentState.commendations,
+            highestSacrificedLevel = currentState.highestSacrificedLevel,
+            isLevelCapSacrificed = false,
+            isCommendationTabHighlightActive = currentState.isCommendationTabHighlightActive,
+            isCommendationIconHighlightActive = currentState.isCommendationIconHighlightActive
         )
 
         recalculateUpgradeEffects()
@@ -1426,7 +1455,11 @@ class GameEngine(
             activeResidents = activeResidentsPool,
             commendationPoints = loaded.commendationPoints,
             isCommendationsUnlocked = loaded.isCommendationsUnlocked,
-            commendations = loaded.commendations
+            commendations = loaded.commendations,
+            highestSacrificedLevel = loaded.highestSacrificedLevel,
+            isLevelCapSacrificed = loaded.isLevelCapSacrificed,
+            isCommendationTabHighlightActive = loaded.isCommendationTabHighlightActive,
+            isCommendationIconHighlightActive = loaded.isCommendationIconHighlightActive
         )
 
         recalculateUpgradeEffects()
@@ -1491,6 +1524,14 @@ class GameEngine(
         recalculateUpgradeEffects()
     }
 
+    fun applyCommendations(commendationsMap: Map<String, Boolean>, remainingPoints: Int) {
+        _gameState.value = _gameState.value.copy(
+            commendations = commendationsMap,
+            commendationPoints = remainingPoints
+        )
+        recalculateUpgradeEffects()
+    }
+
     fun setBrandNameGearUnlocked(unlocked: Boolean) = setCommendationUnlocked("c_brand_name_gear", unlocked)
 
     fun setBoomingBusinessUnlocked(unlocked: Boolean) = setCommendationUnlocked("c_booming_business", unlocked)
@@ -1498,6 +1539,23 @@ class GameEngine(
     fun setHowLoudCanTheyGetUnlocked(unlocked: Boolean) = setCommendationUnlocked("c_how_loud_can_they_get", unlocked)
 
     fun setVipSacrificeUnlocked(unlocked: Boolean) = setCommendationUnlocked("c_vip_sacrifice", unlocked)
+
+    fun onOpenEldritchTab() {
+        if (_gameState.value.isCommendationTabHighlightActive) {
+            _gameState.value = _gameState.value.copy(
+                isCommendationTabHighlightActive = false,
+                isCommendationIconHighlightActive = true
+            )
+        }
+    }
+
+    fun onDismissCommendationIconHighlight() {
+        if (_gameState.value.isCommendationIconHighlightActive) {
+            _gameState.value = _gameState.value.copy(
+                isCommendationIconHighlightActive = false
+            )
+        }
+    }
 
     private fun generateResidentsPoolForRestoredState(
         totalResidents: Long,

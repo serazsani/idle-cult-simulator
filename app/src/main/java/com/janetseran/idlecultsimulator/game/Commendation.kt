@@ -10,5 +10,6 @@ data class Commendation(
     val description: String,
     val cost: Int = 1,
     var isUnlocked: Boolean = false,
-    val prerequisiteIds: List<String> = emptyList()
+    val prerequisiteIds: List<String> = emptyList(),
+    val levelCapBonus: Int = 0
 )

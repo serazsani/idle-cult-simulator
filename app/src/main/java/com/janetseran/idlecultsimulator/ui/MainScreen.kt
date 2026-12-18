@@ -144,6 +144,9 @@ fun MainScreen(
             if (gameState.isStep5HighlightActive && tabIndex == 4) {
                 viewModel.completeTutorial()
             }
+            if (gameState.isCommendationTabHighlightActive && tabIndex == 4) {
+                viewModel.onOpenEldritchTab()
+            }
         }
     }
 
@@ -270,7 +273,7 @@ fun MainScreen(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .then(
-                                        if (gameState.isStep5HighlightActive) {
+                                        if (gameState.isStep5HighlightActive || gameState.isCommendationTabHighlightActive) {
                                             Modifier
                                                 .border(2.5.dp, Color(0xFFFFD700), RoundedCornerShape(6.dp))
                                                 .padding(2.dp)
@@ -340,10 +343,17 @@ fun MainScreen(
                         gameState = gameState,
                         numberFormatMode = numberFormatMode,
                         onBuyUpgrade = { viewModel.buyUpgrade(it) },
-                        onSummonGreatOne = { viewModel.summonGreatOnePrestige() }
+                        onSummonGreatOne = { viewModel.summonGreatOnePrestige() },
+                        onApplyCommendationsAndPrestige = { newCommendations, newPoints ->
+                            viewModel.applyCommendationsAndPrestige(newCommendations, newPoints)
+                        },
+                        onDismissCommendationIconHighlight = {
+                            viewModel.onDismissCommendationIconHighlight()
+                        }
                     )
                     5 -> SettingsScreen(
                         currentFormatMode = numberFormatMode,
+                        maxOfflineHours = gameState.maxOfflineHours,
                         onFormatModeSelected = { viewModel.setNumberFormatMode(it) },
                         playGamesAccountState = playGamesAccountState,
                         onConnectPlayGames = { activity?.let { viewModel.signInPlayGames(it) } },
@@ -355,8 +365,9 @@ fun MainScreen(
             }
         }
 
-        // Step 5 Floating Tooltip Overlay above Tab 4 (Eldritch Gifts)
-        if (gameState.isStep5HighlightActive) {
+        // Step 5 & Commendations Floating Tooltip Overlay above Tab 4 (Eldritch Gifts)
+        val showTab4Tooltip = gameState.isStep5HighlightActive || gameState.isCommendationTabHighlightActive
+        if (showTab4Tooltip) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -378,7 +389,7 @@ fun MainScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            text = "You have enough followers to Summon!",
+                            text = if (gameState.isCommendationTabHighlightActive) "Commendations Unlocked!" else "You have enough followers to Summon!",
                             color = MoneyYellow,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp

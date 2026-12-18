@@ -49,6 +49,10 @@ class GameSaveManager(context: Context) {
         private const val KEY_COMMENDATION_POINTS = "commendation_points"
         private const val KEY_IS_COMMENDATIONS_UNLOCKED = "is_commendations_unlocked"
         private const val KEY_COMMENDATION_PREFIX = "commendation_unlocked_"
+        private const val KEY_HIGHEST_SACRIFICED_LEVEL = "highest_sacrificed_level"
+        private const val KEY_IS_LEVEL_CAP_SACRIFICED = "is_level_cap_sacrificed"
+        private const val KEY_IS_COMMENDATION_TAB_HIGHLIGHT_ACTIVE = "is_commendation_tab_highlight_active"
+        private const val KEY_IS_COMMENDATION_ICON_HIGHLIGHT_ACTIVE = "is_commendation_icon_highlight_active"
     }
 
     fun getLastSeenVersionCode(): Int {
@@ -137,6 +141,10 @@ class GameSaveManager(context: Context) {
             putInt(KEY_TUTORIAL_STEP, state.tutorialStep)
             putInt(KEY_COMMENDATION_POINTS, state.commendationPoints)
             putBoolean(KEY_IS_COMMENDATIONS_UNLOCKED, state.isCommendationsUnlocked)
+            putInt(KEY_HIGHEST_SACRIFICED_LEVEL, state.highestSacrificedLevel)
+            putBoolean(KEY_IS_LEVEL_CAP_SACRIFICED, state.isLevelCapSacrificed)
+            putBoolean(KEY_IS_COMMENDATION_TAB_HIGHLIGHT_ACTIVE, state.isCommendationTabHighlightActive)
+            putBoolean(KEY_IS_COMMENDATION_ICON_HIGHLIGHT_ACTIVE, state.isCommendationIconHighlightActive)
             state.commendations.forEach { (id, isUnlocked) ->
                 putBoolean("$KEY_COMMENDATION_PREFIX$id", isUnlocked)
             }
@@ -189,6 +197,10 @@ class GameSaveManager(context: Context) {
 
         val commendationPoints = prefs.getInt(KEY_COMMENDATION_POINTS, 0)
         val isCommendationsUnlocked = prefs.getBoolean(KEY_IS_COMMENDATIONS_UNLOCKED, false)
+        val highestSacrificedLevel = prefs.getInt(KEY_HIGHEST_SACRIFICED_LEVEL, 0)
+        val isLevelCapSacrificed = prefs.getBoolean(KEY_IS_LEVEL_CAP_SACRIFICED, false)
+        val isCommendationTabHighlightActive = prefs.getBoolean(KEY_IS_COMMENDATION_TAB_HIGHLIGHT_ACTIVE, false)
+        val isCommendationIconHighlightActive = prefs.getBoolean(KEY_IS_COMMENDATION_ICON_HIGHLIGHT_ACTIVE, false)
 
         val commendationsMap = GameConfig.createDefaultCommendationsMap().toMutableMap()
 
@@ -266,7 +278,11 @@ class GameSaveManager(context: Context) {
             tutorialStep = tutorialStep,
             commendationPoints = commendationPoints,
             isCommendationsUnlocked = isCommendationsUnlocked,
-            commendations = commendationsMap
+            commendations = commendationsMap,
+            highestSacrificedLevel = highestSacrificedLevel,
+            isLevelCapSacrificed = isLevelCapSacrificed,
+            isCommendationTabHighlightActive = isCommendationTabHighlightActive,
+            isCommendationIconHighlightActive = isCommendationIconHighlightActive
         )
     }
 
@@ -312,6 +328,10 @@ class GameSaveManager(context: Context) {
         val tutorialStep: Int = 1,
         val commendationPoints: Int = 0,
         val isCommendationsUnlocked: Boolean = false,
-        val commendations: Map<String, Boolean> = emptyMap()
+        val commendations: Map<String, Boolean> = emptyMap(),
+        val highestSacrificedLevel: Int = 0,
+        val isLevelCapSacrificed: Boolean = false,
+        val isCommendationTabHighlightActive: Boolean = false,
+        val isCommendationIconHighlightActive: Boolean = false
     )
 }

@@ -51,6 +51,7 @@ import com.janetseran.idlecultsimulator.graphics.TownCanvasView
 import com.janetseran.idlecultsimulator.ui.NumberFormatMode
 import com.janetseran.idlecultsimulator.ui.NumberFormatter
 import com.janetseran.idlecultsimulator.ui.components.MenuBackgroundTile
+import com.janetseran.idlecultsimulator.ui.theme.BrightCommendationGreen
 import com.janetseran.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.janetseran.idlecultsimulator.ui.theme.CompoundBlue
 import com.janetseran.idlecultsimulator.ui.theme.DarkBackground
@@ -163,59 +164,79 @@ fun SettlementScreen(
                 }
             }
 
-            // Town Canvas Viewport
+            // Town Canvas Viewport (or Faded-to-Black Max Level Cap Screen)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 contentAlignment = Alignment.TopCenter
             ) {
-                TownCanvasView(
-                    gameState = gameState,
-                    onTapLane = onTapLane,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (gameState.isAutoSacrificeUnlocked) {
-                    val isBelowFurthest = gameState.isBelowFurthestLevel
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                if (gameState.isLevelCapSacrificed) {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
-                            .background(
-                                color = DarkBackground.copy(alpha = 0.85f),
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .fillMaxWidth()
+                            .height(300.dp)
+                            .background(Color.Black, RoundedCornerShape(8.dp))
+                            .border(1.dp, BrightPurpleBorder, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Checkbox(
-                            checked = gameState.isAutoSacrificeActive,
-                            onCheckedChange = onToggleAutoSacrifice,
-                            enabled = isBelowFurthest,
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = FaithPurple,
-                                uncheckedColor = Color.LightGray,
-                                checkmarkColor = Color.White,
-                                disabledCheckedColor = FaithPurple.copy(alpha = 0.5f),
-                                disabledUncheckedColor = Color.Gray.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Auto",
-                            color = if (isBelowFurthest) Color.White else Color.Gray,
+                            text = "That's all, folks!\nOr is it...?",
+                            color = BrightCommendationGreen,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 22.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            lineHeight = 30.sp
                         )
+                    }
+                } else {
+                    TownCanvasView(
+                        gameState = gameState,
+                        onTapLane = onTapLane,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (gameState.isAutoSacrificeUnlocked) {
+                        val isBelowFurthest = gameState.isBelowFurthestLevel
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .background(
+                                    color = DarkBackground.copy(alpha = 0.85f),
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .border(1.dp, BrightPurpleBorder.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Checkbox(
+                                checked = gameState.isAutoSacrificeActive,
+                                onCheckedChange = onToggleAutoSacrifice,
+                                enabled = isBelowFurthest,
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = FaithPurple,
+                                    uncheckedColor = Color.LightGray,
+                                    checkmarkColor = Color.White,
+                                    disabledCheckedColor = FaithPurple.copy(alpha = 0.5f),
+                                    disabledUncheckedColor = Color.Gray.copy(alpha = 0.5f)
+                                ),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Auto",
+                                color = if (isBelowFurthest) Color.White else Color.Gray,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                 }
             }
 
-            // Sacrifice Settlement Button (if available)
-            if (gameState.canSacrifice) {
+            // Sacrifice Settlement Button (if available and not at level cap after sacrifice)
+            if (gameState.canSacrifice && !gameState.isLevelCapSacrificed) {
                 Button(
                     onClick = onSacrifice,
                     colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),

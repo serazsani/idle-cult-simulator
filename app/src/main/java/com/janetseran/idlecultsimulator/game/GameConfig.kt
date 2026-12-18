@@ -28,6 +28,8 @@ object GameConfig {
     const val INITIAL_OFFLINE_TIME_CAP_HOURS: Double = 4.0
     const val MAX_OFFLINE_TIME_CAP_HOURS: Double = 24.0
 
+    const val BASE_MAX_SETTLEMENT_LEVEL: Int = 30
+
     // Scaling Multipliers per Level (Tiered scaling for satisfying progression)
     private const val BASE_WORSHIP_SCALING_FACTOR: Double = 1.75
     private const val SACRIFICE_REWARD_SCALING_FACTOR: Double = 1.35
@@ -653,7 +655,8 @@ object GameConfig {
                 name = "Rocket Surgery",
                 description = "Allows progressing to the Solar Stage.",
                 cost = 1,
-                prerequisiteIds = emptyList()
+                prerequisiteIds = emptyList(),
+                levelCapBonus = 5
             ),
             Commendation(
                 id = "c_brand_name_gear",

@@ -365,6 +365,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveGame()
     }
 
+    fun applyCommendationsAndPrestige(commendationsMap: Map<String, Boolean>, remainingPoints: Int) {
+        engine.applyCommendations(commendationsMap, remainingPoints)
+        engine.summonGreatOnePrestige(force = true)
+        saveGame()
+    }
+
+    fun onOpenEldritchTab() {
+        engine.onOpenEldritchTab()
+        saveGame()
+    }
+
+    fun onDismissCommendationIconHighlight() {
+        engine.onDismissCommendationIconHighlight()
+        saveGame()
+    }
+
     fun setBrandNameGearUnlocked(unlocked: Boolean) {
         setCommendationUnlocked("c_brand_name_gear", unlocked)
     }
