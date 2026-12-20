@@ -246,7 +246,7 @@ fun SettlementScreen(
                         .border(2.dp, BrightPurpleBorder, RoundedCornerShape(8.dp))
                 ) {
                     Text(
-                        text = "SACRIFICE SETTLEMENT (Advance to Lvl ${gameState.settlementLevel + 1})",
+                        text = "SACRIFICE SETTLEMENT",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
