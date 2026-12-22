@@ -38,7 +38,8 @@ enum class UpgradeEffectType {
     UNLOCK_COMPOUND,               // Unlocks the Compound tab (single-level)
     PREACHER_BASE_CONVERSION_BONUS, // Increases base conversion rate per preacher & super preacher
     AUTO_SACRIFICE,                // Unlocks auto-sacrifice feature when residents are fully converted
-    SACRIFICE_ELDRITCH_RATIO       // Increases sacrifice Eldritch Point bonus ratio (+0.1% per level)
+    SACRIFICE_ELDRITCH_RATIO,       // Increases sacrifice Eldritch Point bonus ratio (+0.1% per level)
+    CONVERSION_RATE_PER_SETTLEMENT  //Increases final conversion rate based on current settlement level
 }
 
 /**

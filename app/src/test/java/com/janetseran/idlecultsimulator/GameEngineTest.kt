@@ -2361,7 +2361,44 @@ class GameEngineTest {
         assertEquals("Commendation points should increase to 5", 5, state.commendationPoints)
         assertFalse("Tutorial highlight should not be triggered for level 35", state.isCommendationTabHighlightActive)
     }
+
+    @Test
+    fun testLevel28PerformanceAndLaneReplenishment() {
+        val engine = GameEngine(initialLevel = 28)
+        val state = engine.gameState.value
+        assertTrue("Level 28 total residents should be > 2 billion", state.totalResidentsInSettlement > 2_000_000_000L)
+
+        val startTime = System.currentTimeMillis()
+        engine.tick(0.5)
+        val duration = System.currentTimeMillis() - startTime
+
+        assertTrue("Level 28 tick should execute within 100ms", duration < 100)
+        assertEquals(6, engine.gameState.value.laneResidentsCount.size)
+        val expectedLaneSum = minOf(state.totalResidentsInSettlement, engine.gameState.value.laneCapacity.toLong() * 6)
+        assertEquals(expectedLaneSum, engine.gameState.value.laneResidentsCount.sum())
+    }
+
+    @Test
+    fun testPreacherAutoConversionPerformanceWithManyPreachers() {
+        val engine = GameEngine(initialLevel = 28)
+        setGameState(engine, engine.gameState.value.copy(
+            unlockedPreachersCount = 30,
+            activePreachersCount = 30,
+            worshipPerTap = engine.gameState.value.currentMaxWorship
+        ))
+
+        val startTime = System.currentTimeMillis()
+        // Run 20 preacher ticks
+        repeat(20) {
+            engine.tick(0.5)
+        }
+        val duration = System.currentTimeMillis() - startTime
+
+        assertTrue("20 ticks with 30 preachers should complete within 200ms, actual: ${duration}ms", duration < 200)
+        assertTrue("Preachers should have converted residents", engine.gameState.value.convertedFollowersCount > 0L)
+    }
 }
+
 
 
 

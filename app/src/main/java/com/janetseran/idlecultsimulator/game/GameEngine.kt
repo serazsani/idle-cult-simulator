@@ -412,37 +412,57 @@ class GameEngine(
     ): Long {
         if (maxCanConvert <= 0) return 0L
 
-        var targetsInLane = updatedResidents.filter { it.laneIndex == targetLane && !it.isConverted }
-
-        if (targetsInLane.isEmpty()) {
-            val newResident = Resident(
-                id = "resident_${Random.nextInt(100000, 999999)}",
-                laneIndex = targetLane,
-                maxWorship = currentMaxWorship,
-                currentWorship = 0.0,
-                skinVariant = Random.nextInt(0, 5),
-                hairVariant = Random.nextInt(0, 5),
-                shirtVariant = Random.nextInt(0, 6),
-                pantsVariant = Random.nextInt(0, 5)
-            )
-            updatedResidents.add(newResident)
-            targetsInLane = listOf(newResident)
+        var frontResident: Resident? = null
+        for (i in 0 until updatedResidents.size) {
+            val r = updatedResidents[i]
+            if (r.laneIndex == targetLane && !r.isConverted) {
+                frontResident = r
+                break
+            }
         }
 
-        val frontResident = targetsInLane.first()
-        val currentWorship = frontResident.currentWorship
+        val currentWorship = frontResident?.currentWorship ?: 0.0
         val newWorship = currentWorship + worshipPower
 
         if (newWorship >= currentMaxWorship) {
-            val targetsToConvert = targetsInLane.take(maxCanConvert)
-            for (resident in targetsToConvert) {
-                resident.isConverted = true
-                resident.currentWorship = currentMaxWorship
+            if (frontResident != null) {
+                frontResident.isConverted = true
+                frontResident.currentWorship = currentMaxWorship
+                var convertedCount = 1
+                for (i in 0 until updatedResidents.size) {
+                    if (convertedCount >= maxCanConvert) break
+                    val r = updatedResidents[i]
+                    if (r.laneIndex == targetLane && !r.isConverted) {
+                        r.isConverted = true
+                        r.currentWorship = currentMaxWorship
+                        convertedCount++
+                    }
+                }
             }
             return maxCanConvert.toLong()
         } else {
-            for (resident in targetsInLane.take(maxCanConvert)) {
-                resident.currentWorship = newWorship
+            if (frontResident == null) {
+                frontResident = Resident(
+                    id = "resident_${Random.nextInt(100000, 999999)}",
+                    laneIndex = targetLane,
+                    maxWorship = currentMaxWorship,
+                    currentWorship = 0.0,
+                    skinVariant = Random.nextInt(0, 5),
+                    hairVariant = Random.nextInt(0, 5),
+                    shirtVariant = Random.nextInt(0, 6),
+                    pantsVariant = Random.nextInt(0, 5)
+                )
+                updatedResidents.add(frontResident)
+            }
+            frontResident.currentWorship = newWorship
+            var updatedCount = 1
+            for (i in 0 until updatedResidents.size) {
+                if (updatedCount >= maxCanConvert) break
+                val r = updatedResidents[i]
+                if (r.laneIndex == targetLane && !r.isConverted) {
+                    r.currentWorship = newWorship
+                    updatedCount++
+                }
             }
             return 0L
         }
@@ -516,15 +536,26 @@ class GameEngine(
 
         // Distribute unassigned residents evenly (round-robin) to lanes with space (< laneCapacity)
         var unassigned = totalUnconverted - updated.sum()
-        var addedAny = true
-        while (addedAny && unassigned > 0L) {
-            addedAny = false
-            for (i in 0 until 6) {
-                if (unassigned <= 0L) break
-                if (updated[i] < laneCapacity) {
-                    updated[i]++
+        while (unassigned > 0L) {
+            val spaceLanes = (0 until 6).filter { updated[it] < laneCapacity }
+            if (spaceLanes.isEmpty()) break
+
+            val k = spaceLanes.size.toLong()
+            val minRem = spaceLanes.minOf { laneCapacity - updated[it] }
+
+            val share = unassigned / k
+            val addPerLane = minOf(share, minRem)
+
+            if (addPerLane > 0L) {
+                for (laneIdx in spaceLanes) {
+                    updated[laneIdx] += addPerLane
+                }
+                unassigned -= k * addPerLane
+            } else {
+                for (laneIdx in spaceLanes) {
+                    if (unassigned <= 0L) break
+                    updated[laneIdx]++
                     unassigned--
-                    addedAny = true
                 }
             }
         }
@@ -1088,6 +1119,7 @@ class GameEngine(
         var slipperyCoinsChance = 0.0
         var bringYourMomChance = 0.0
         var sacrificeEldritchRatioBonus = 0.0
+        var conversionRatePerSettlementLevel = 0.0
 
         for (up in currentState.upgrades) {
             when (up.effectType) {
@@ -1121,6 +1153,7 @@ class GameEngine(
                 UpgradeEffectType.PREACHER_BASE_CONVERSION_BONUS -> preacherBaseBonusPerPreacher += up.totalEffectValue
                 UpgradeEffectType.AUTO_SACRIFICE -> autoSacrificeUnlocked = up.currentLevel >= 1
                 UpgradeEffectType.SACRIFICE_ELDRITCH_RATIO -> sacrificeEldritchRatioBonus += up.totalEffectValue
+                UpgradeEffectType.CONVERSION_RATE_PER_SETTLEMENT -> conversionRatePerSettlementLevel += up.totalEffectValue
             }
         }
 
@@ -1131,7 +1164,7 @@ class GameEngine(
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
         tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
-        val baseWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble())
+        val baseWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble()) * (1 + conversionRatePerSettlementLevel * currentState.settlementLevel)
         val finalWorshipPerTap = if (currentState.isCommendationUnlocked("c_brand_name_gear")) {
             baseWorshipPerTap * (1.0 + 0.01 * currentState.occultBookCount)
         } else {

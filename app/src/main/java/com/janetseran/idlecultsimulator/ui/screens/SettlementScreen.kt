@@ -21,15 +21,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +53,7 @@ import com.janetseran.idlecultsimulator.game.Quest
 import com.janetseran.idlecultsimulator.graphics.TownCanvasView
 import com.janetseran.idlecultsimulator.ui.NumberFormatMode
 import com.janetseran.idlecultsimulator.ui.NumberFormatter
+import com.janetseran.idlecultsimulator.ui.components.InfoPanelDialog
 import com.janetseran.idlecultsimulator.ui.components.MenuBackgroundTile
 import com.janetseran.idlecultsimulator.ui.theme.BrightCommendationGreen
 import com.janetseran.idlecultsimulator.ui.theme.BrightPurpleBorder
@@ -70,6 +74,7 @@ fun SettlementScreen(
     onToggleAutoSacrifice: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showInfoDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val preacherIconBitmap = remember(context) {
         try {
@@ -232,6 +237,27 @@ fun SettlementScreen(
                             )
                         }
                     }
+
+                    // (i) Info Icon in top right corner of town viewer
+                    IconButton(
+                        onClick = { showInfoDialog = true },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .background(
+                                color = DarkBackground.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                            .border(1.dp, BrightPurpleBorder.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                            .size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Game Info",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
@@ -264,6 +290,12 @@ fun SettlementScreen(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (showInfoDialog) {
+            InfoPanelDialog(
+                onDismiss = { showInfoDialog = false }
+            )
         }
     }
 }

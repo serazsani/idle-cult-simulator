@@ -434,6 +434,17 @@ object GameConfig {
                 costMultiplier = 1.8,
                 effectValuePerLevel = 0.001,
                 maxLevel = 20
+            ),
+            Upgrade(
+                id = "e_i_want_the_world",
+                name = "I want the world!",
+                description = "Final conversion rate is increased by 10% per current Settlement level",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.CONVERSION_RATE_PER_SETTLEMENT,
+                baseCost = 10000.0,
+                costMultiplier = 1.90,
+                effectValuePerLevel = 0.1,
+                maxLevel = 10
             )
         )
     }
