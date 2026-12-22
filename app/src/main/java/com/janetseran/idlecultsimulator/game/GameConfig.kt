@@ -178,6 +178,17 @@ object GameConfig {
                 effectValuePerLevel = 0.01,
                 maxLevel = 50
             ),
+            Upgrade(
+                id = "w_megachurch",
+                name = "Megachurch",
+                description = "1% of Faith income is added as bonus Money",
+                category = UpgradeCategory.WORLDLY,
+                effectType = UpgradeEffectType.FAITH_TO_MONEY,
+                baseCost = 500_000_000_000_000_000.0,
+                costMultiplier = 1.3,
+                effectValuePerLevel = 0.01,
+                maxLevel = 100
+            ),
 
             // 2. Supernatural Upgrades (✧)
             Upgrade(
@@ -256,6 +267,17 @@ object GameConfig {
                 costMultiplier = 1.60,
                 effectValuePerLevel = 0.01,
                 maxLevel = 50
+            ),
+            Upgrade(
+                id = "s_in_gold",
+                name = "In Gold we trust",
+                description = "1% of Money income is added as bonus Faith",
+                category = UpgradeCategory.SUPERNATURAL,
+                effectType = UpgradeEffectType.MONEY_TO_FAITH,
+                baseCost = 500_000_000_000_000_000.0,
+                costMultiplier = 1.3,
+                effectValuePerLevel = 0.01,
+                maxLevel = 100
             ),
 
             // 3. Eldritch Gifts (✦)

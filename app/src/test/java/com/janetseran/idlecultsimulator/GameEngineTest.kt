@@ -1859,6 +1859,38 @@ class GameEngineTest {
     }
 
     @Test
+    fun testMegachurchAndInGoldUpgradeVisibilityAndEffect() {
+        val engine = GameEngine()
+        val megachurch = engine.gameState.value.upgrades.first { it.id == "w_megachurch" }
+        val slipperyCoins = engine.gameState.value.upgrades.first { it.id == "w_slippery_coins" }
+        val inGold = engine.gameState.value.upgrades.first { it.id == "s_in_gold" }
+        val bringYourMom = engine.gameState.value.upgrades.first { it.id == "s_bring_your_mom" }
+
+        assertFalse("Megachurch should be hidden before w_slippery_coins is maxed", engine.gameState.value.isUpgradeVisible(megachurch))
+        assertFalse("In gold we trust should be hidden before s_bring_your_mom is maxed", engine.gameState.value.isUpgradeVisible(inGold))
+
+        slipperyCoins.currentLevel = 50
+        bringYourMom.currentLevel = 50
+
+        assertTrue("Megachurch should be visible when w_slippery_coins is maxed", engine.gameState.value.isUpgradeVisible(megachurch))
+        assertTrue("In gold we trust should be visible when s_bring_your_mom is maxed", engine.gameState.value.isUpgradeVisible(inGold))
+
+        val stateWithCurrency = engine.gameState.value.copy(
+            money = 600_000_000_000_000_000.0,
+            faith = 600_000_000_000_000_000.0
+        )
+        setGameState(engine, stateWithCurrency)
+
+        assertTrue("Should buy Megachurch upgrade when visible and affordable", engine.buyUpgrade("w_megachurch"))
+        assertEquals(1, megachurch.currentLevel)
+        assertEquals(0.01, engine.gameState.value.faithToMoney, 0.0001)
+
+        assertTrue("Should buy In gold we trust upgrade when visible and affordable", engine.buyUpgrade("s_in_gold"))
+        assertEquals(1, inGold.currentLevel)
+        assertEquals(0.01, engine.gameState.value.moneyToFaith, 0.0001)
+    }
+
+    @Test
     fun testOnlineOnlyUpgradesDoNotApplyInOfflineProgress() {
         val result = OfflineProgressCalculator.calculateOfflineProgress(
             offlineDurationSec = 10.0,

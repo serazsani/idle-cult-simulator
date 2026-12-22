@@ -51,8 +51,8 @@ class GameEngine(
                 } else {
                     1.0
                 }
-                newMoney += m * currentState.finalMoneyMultiplier * doubleMultiplier
-                newFaith += f * currentState.finalFaithMultiplier * doubleMultiplier
+                newMoney += m * currentState.finalMoneyMultiplier * doubleMultiplier + currentState.faithToMoney * (f * currentState.finalFaithMultiplier * doubleMultiplier)
+                newFaith += f * currentState.finalFaithMultiplier * doubleMultiplier + currentState.moneyToFaith * (m * currentState.finalMoneyMultiplier * doubleMultiplier)
             }
         }
 
@@ -1027,7 +1027,9 @@ class GameEngine(
             eldritchSacrificeBonusMultiplier = currentState.eldritchSacrificeBonusMultiplier,
             rlyehPortalCount = currentState.rlyehPortalCount,
             worshipReductionPct = currentState.worshipReductionPct,
-            isAutoSacrificeUnlocked = currentState.isAutoSacrificeUnlocked
+            isAutoSacrificeUnlocked = currentState.isAutoSacrificeUnlocked,
+            faithToMoney = currentState.faithToMoney,
+            moneyToFaith = currentState.moneyToFaith
         )
 
         if (result.simulatedTimeSec <= 0.0) return result
@@ -1097,6 +1099,7 @@ class GameEngine(
         var laneCapBase = GameConfig.INITIAL_LANE_CAPACITY
         var laneCapMultLevel = 0
         var faithYieldMult = 1.0
+        var faithToMoneyPcnt = 0.0
 
         var multiTargetBase = GameConfig.INITIAL_MULTI_TARGET_COUNT
         var multiTargetMultLevel = 0
@@ -1107,6 +1110,7 @@ class GameEngine(
         var sacrificeBonus = 1.0
         var sacrificeMoneyBonus = 1.0
         var sacrificeFaithBonus = 1.0
+        var moneyToFaithPcnt = 0.0
 
         var superPreachers = 0
         var superPreacherLanes = 2
@@ -1129,6 +1133,7 @@ class GameEngine(
                 UpgradeEffectType.FAITH_YIELD_MULTIPLIER -> faithYieldMult += up.totalEffectValue
                 UpgradeEffectType.SACRIFICE_FAITH_YIELD_MULTIPLIER -> sacrificeFaithBonus += up.totalEffectValue
                 UpgradeEffectType.SLIPPERY_COINS -> slipperyCoinsChance += up.totalEffectValue
+                UpgradeEffectType.FAITH_TO_MONEY -> faithToMoneyPcnt += up.totalEffectValue
 
                 // Supernatural
                 UpgradeEffectType.MULTI_TARGET_PER_TAP -> multiTargetBase += up.totalEffectValue.toInt()
@@ -1139,6 +1144,7 @@ class GameEngine(
                 UpgradeEffectType.SACRIFICE_YIELD_MULTIPLIER -> sacrificeBonus += up.totalEffectValue
                 UpgradeEffectType.SACRIFICE_MONEY_YIELD_MULTIPLIER -> sacrificeMoneyBonus += up.totalEffectValue
                 UpgradeEffectType.BRING_YOUR_MOM -> bringYourMomChance += up.totalEffectValue
+                UpgradeEffectType.MONEY_TO_FAITH -> moneyToFaithPcnt += up.totalEffectValue
 
                 // Eldritch
                 UpgradeEffectType.TAP_WORSHIP_POWER_MULTIPLIER -> tapPowerMultLevel += up.currentLevel
@@ -1225,6 +1231,8 @@ class GameEngine(
             worshipPerTap = finalWorshipPerTap,
             laneCapacity = finalLaneCapacity,
             faithYieldMultiplier = faithYieldMult,
+            faithToMoney = faithToMoneyPcnt,
+            moneyToFaith = moneyToFaithPcnt,
             multiTargetCount = finalMultiTargetCount,
             worshipReductionPct = worshipRedPct,
             moneyYieldMultiplier = moneyYieldMult,

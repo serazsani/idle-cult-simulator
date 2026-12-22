@@ -15,6 +15,7 @@ enum class UpgradeEffectType {
     FAITH_YIELD_MULTIPLIER,        // Money spent to increase Faith generation
     SACRIFICE_FAITH_YIELD_MULTIPLIER, // Money spent to increase Sacrifice Faith yield
     SLIPPERY_COINS,                // Follower tick double resource chance
+    FAITH_TO_MONEY,                // A % of faith generation is added as money income
 
     // Supernatural (✧)
     MULTI_TARGET_PER_TAP,          // Increases residents converted per tap/action
@@ -25,6 +26,7 @@ enum class UpgradeEffectType {
     SACRIFICE_YIELD_MULTIPLIER,    // Increases Money/Faith lump-sum payout on sacrifice
     SACRIFICE_MONEY_YIELD_MULTIPLIER, // Faith spent to increase Sacrifice Money yield
     BRING_YOUR_MOM,                // Preacher tick extra conversion chance
+    MONEY_TO_FAITH,                // A % of money generation is added as faith income
 
     // Eldritch Gifts (✦)
     SUPER_PREACHER_COUNT,          // Unlocks Super Preachers (1 to 5 max)

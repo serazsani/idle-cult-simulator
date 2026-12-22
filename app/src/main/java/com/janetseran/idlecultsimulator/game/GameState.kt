@@ -44,6 +44,9 @@ data class GameState(
     val sacrificeEldritchRatioBonus: Double = 0.0,
     val slipperyCoinsChance: Double = 0.0,
     val bringYourMomChance: Double = 0.0,
+    val faithToMoney: Double = 0.0,
+    val moneyToFaith: Double = 0.0,
+
     val maxOfflineHours: Double = GameConfig.INITIAL_OFFLINE_TIME_CAP_HOURS,
     val isCompoundUnlocked: Boolean = false,
     val isAutoSacrificeUnlocked: Boolean = false,
@@ -149,6 +152,8 @@ data class GameState(
         return when (upgrade.id) {
             "w_slippery_coins" -> upgrades.find { it.id == "s_follower_speed" }?.isMaxed == true
             "s_bring_your_mom" -> upgrades.find { it.id == "w_preacher_speed" }?.isMaxed == true
+            "w_megachurch" -> upgrades.find { it.id == "w_slippery_coins"}?.isMaxed == true
+            "s_in_gold" -> upgrades.find { it.id == "s_bring_your_mom"}?.isMaxed == true
             else -> true
         }
     }

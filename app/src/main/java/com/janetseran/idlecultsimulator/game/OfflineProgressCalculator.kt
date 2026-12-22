@@ -55,7 +55,9 @@ object OfflineProgressCalculator {
         eldritchSacrificeBonusMultiplier: Double = 1.0,
         rlyehPortalCount: Int = 0,
         worshipReductionPct: Double = 0.0,
-        isAutoSacrificeUnlocked: Boolean = false
+        isAutoSacrificeUnlocked: Boolean = false,
+        faithToMoney: Double = 0.0,
+        moneyToFaith: Double = 0.0
     ): OfflineResult {
         val maxAllowedSec = maxOfflineHours * 3600.0
         val simTime = offlineDurationSec.coerceIn(0.0, maxAllowedSec)
@@ -168,8 +170,8 @@ object OfflineProgressCalculator {
                         yieldPerFollower = incomePerFollower,
                         globalMultiplier = 1.0
                     )
-                    totalMoneyGained += m * moneyMultiplier
-                    totalFaithGained += f * faithMultiplier
+                    totalMoneyGained += m * moneyMultiplier + faithToMoney * (f * faithMultiplier)
+                    totalFaithGained += f * faithMultiplier + moneyToFaith * (m * moneyMultiplier)
                 }
             }
 
