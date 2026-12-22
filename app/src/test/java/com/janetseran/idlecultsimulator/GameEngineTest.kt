@@ -5,6 +5,8 @@ import com.janetseran.idlecultsimulator.game.GameState
 import com.janetseran.idlecultsimulator.game.OfflineProgressCalculator
 import com.janetseran.idlecultsimulator.game.PreacherManager
 import com.janetseran.idlecultsimulator.game.PrestigeSystem
+import com.janetseran.idlecultsimulator.game.Quest
+import com.janetseran.idlecultsimulator.game.QuestType
 import com.janetseran.idlecultsimulator.game.Resident
 import com.janetseran.idlecultsimulator.game.UpgradeCategory
 import kotlin.math.pow
@@ -890,6 +892,29 @@ class GameEngineTest {
         val chestItem = engine.gameState.value.compoundItems.find { it.id == "chest" }!!
         // Sightseeing Lvl 1 (1 chest) + Sightseeing Lvl 2 (2 chests) + Sightseeing Lvl 3 (3 chests) = 6 chests from Sightseeing!
         assertTrue(chestItem.count >= 6)
+    }
+
+    @Test
+    fun testConversionRateQuestTargetScaling() {
+        val quest = Quest("q_conversion_rate", "Preach to the choir", QuestType.MILESTONE)
+        // Verify smooth progression without spikes and proper parameter usage
+        val t1 = quest.getTargetForLevel(1)
+        val t2 = quest.getTargetForLevel(2)
+        val t5 = quest.getTargetForLevel(5)
+        val t6 = quest.getTargetForLevel(6)
+
+        assertEquals(25.0, t1, 0.001)
+        assertEquals(82.5, t2, 0.001)
+        assertEquals(562.5, t5, 0.001)
+        assertEquals(840.0, t6, 0.001)
+
+        assertTrue(t2 > t1)
+        assertTrue(t5 > t2)
+        assertTrue(t6 > t5)
+
+        // Verify that passing different levels works even when currentLevel differs
+        quest.currentLevel = 10
+        assertEquals(25.0, quest.getTargetForLevel(1), 0.001)
     }
 
     @Test
