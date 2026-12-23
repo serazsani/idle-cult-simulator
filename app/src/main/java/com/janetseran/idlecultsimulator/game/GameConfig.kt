@@ -132,7 +132,7 @@ object GameConfig {
                 category = UpgradeCategory.WORLDLY,
                 effectType = UpgradeEffectType.LANE_CAPACITY,
                 baseCost = 20.0,
-                costMultiplier = 2.20,
+                costMultiplier = 2.10,
                 effectValuePerLevel = 1.0,
                 maxLevel = 1000
             ),
@@ -211,7 +211,7 @@ object GameConfig {
                 category = UpgradeCategory.SUPERNATURAL,
                 effectType = UpgradeEffectType.WORSHIP_REQUIREMENT_REDUCTION,
                 baseCost = 20.0,
-                costMultiplier = 2.20,
+                costMultiplier = 2.30,
                 effectValuePerLevel = 0.02,
                 maxLevel = 45
             ),
@@ -314,7 +314,7 @@ object GameConfig {
                 baseCost = 2.0,
                 costMultiplier = 2.0,
                 effectValuePerLevel = 0.01,
-                maxLevel = 25
+                maxLevel = 15
             ),
             Upgrade(
                 id = "e_follower_speed",
@@ -367,7 +367,7 @@ object GameConfig {
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.FAITH_YIELD_MULTIPLIER,
                 baseCost = 1.5,
-                costMultiplier = 1.8,
+                costMultiplier = 1.7,
                 effectValuePerLevel = 0.50,
                 maxLevel = 100
             ),
