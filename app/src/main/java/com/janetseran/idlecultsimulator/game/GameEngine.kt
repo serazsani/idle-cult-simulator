@@ -1374,7 +1374,7 @@ class GameEngine(
             while (quest.currentProgress >= quest.targetForCurrentLevel) {
                 val completedLevel = quest.currentLevel
                 quest.currentLevel++
-                val chestsForThisLevel = if (quest.id == "q_settlement_level") completedLevel else 1
+                val chestsForThisLevel = if (quest.id == "q_settlement_level" || quest.id == "q_preachers" || quest.id == "q_daily_chests") completedLevel else 1
                 chestAwardedCount += chestsForThisLevel
                 val bonusText = if (chestsForThisLevel > 1) " (+$chestsForThisLevel Care Packages)" else ""
                 completedToasts.add("${quest.name} Level $completedLevel completed!$bonusText")
