@@ -46,7 +46,8 @@ object GameConfig {
         return when {
             level <= 5 -> 2.0
             level <= 10 -> 1.95
-            else -> 1.90
+            level <= 30 -> 1.90
+            else -> 2.0
         }
     }
 
@@ -56,7 +57,8 @@ object GameConfig {
     private fun getWorshipScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
         val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
-        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15) + (advancedTier * 0.1)
+        val endgameRamp = if (level > 30) (level - 30) * 0.15 else 0.0
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15) + (advancedTier * 0.1) + endgameRamp
     }
 
     /**
@@ -476,31 +478,35 @@ object GameConfig {
      */
     fun getCompoundItemDescription(id: String, isBrandNameGearUnlocked: Boolean): String {
         return when (id) {
-            "chest" -> "Tap to see what's inside!"
+            "chest" -> if (isBrandNameGearUnlocked) {
+                "Tap to see what's inside!"
+            } else {
+                "Tap to see what's inside (times two)!"
+            }
             "occult_book" -> if (isBrandNameGearUnlocked) {
-                "+2% Eldritch Points gain on prestige. Gives +1% to total conversion rate per book."
+                "+2% Eldritch Points gain on prestige. Adds +0.1% total conversion rate."
             } else {
                 "+2% Eldritch Points gain on prestige."
             }
             "fancy_ritual" -> if (isBrandNameGearUnlocked) {
-                "Reduces Supernatural upgrade costs by 2% multiplicatively. Adds +1 base target count."
+                "Reduces Supernatural upgrade costs by 2%. Adds +0.5 base target count."
             } else {
-                "Reduces Supernatural upgrade costs by 2% multiplicatively."
+                "Reduces Supernatural upgrade costs by 2%."
             }
             "financing" -> if (isBrandNameGearUnlocked) {
-                "Reduces Worldly and Eldritch upgrade costs by 2% multiplicatively."
+                "Reduces Worldly (by 2%) and Eldritch (by 1%) upgrade costs."
             } else {
-                "Reduces Worldly upgrade costs by 2% multiplicatively."
+                "Reduces Worldly upgrade costs by 2%."
             }
             "merch" -> if (isBrandNameGearUnlocked) {
-                "Improves follower efficiency (-0.01s income interval). Increases Slippery Coins multiplier by +5%."
+                "Reduces follower interval by -0.01s. Increases Slippery Coins multiplier by +5%."
             } else {
-                "Improves follower efficiency (-0.01s income interval)."
+                "Reduces follower interval by -0.01s."
             }
             "rlyeh_portal" -> if (isBrandNameGearUnlocked) {
-                "Allows sacrificed followers to stick around a while longer. Reduces preacher unlocking requirement by 2%."
+                "1% of sacrificed followers stick around. Reduces preacher unlocking requirement by 2%."
             } else {
-                "Allows sacrificed followers to stick around a while longer."
+                "1% of sacrificed followers stick around."
             }
             else -> ""
         }
@@ -701,7 +707,7 @@ object GameConfig {
             Commendation(
                 id = "c_booming_business",
                 name = "Booming Business",
-                description = "Increases the multi/level of Non-Euclidean queueing from 1.5 to 2.",
+                description = "Increases the multi/level of Non-Euclidean queueing from 1.5 to 1.75.",
                 cost = 1,
                 prerequisiteIds = listOf("c_brand_name_gear")
             ),
@@ -715,7 +721,7 @@ object GameConfig {
             Commendation(
                 id = "c_how_loud_can_they_get",
                 name = "How loud can they get?",
-                description = "Increases the multi/level of H.P.L book signing from 1.5 to 2.",
+                description = "Increases the multi/level of H.P.L book signing from 1.5 to 1.75.",
                 cost = 1,
                 prerequisiteIds = listOf("c_vip_sacrifice")
             )

@@ -140,7 +140,7 @@ data class GameState(
         val discountMultiplier = when (upgrade.category) {
             UpgradeCategory.WORLDLY -> 0.98.pow(financingCount.toDouble())
             UpgradeCategory.SUPERNATURAL -> 0.98.pow(fancyRitualCount.toDouble())
-            UpgradeCategory.ELDRITCH -> if (isCommendationUnlocked("c_brand_name_gear")) 0.98.pow(financingCount.toDouble()) else 1.0
+            UpgradeCategory.ELDRITCH -> if (isCommendationUnlocked("c_brand_name_gear")) 0.99.pow(financingCount.toDouble()) else 1.0
         }
         return upgrade.getCost(discountMultiplier)
     }

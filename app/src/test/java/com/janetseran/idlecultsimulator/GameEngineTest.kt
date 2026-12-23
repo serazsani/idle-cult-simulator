@@ -870,6 +870,14 @@ class GameEngineTest {
 
         // Level 30 (Planet end): ~8.478B residents (8,478,813,114)
         assertEquals(8478813114L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(30))
+
+        // Level 31+: Resident factor moves back up to 2.0x (8,478,813,114 * 2.0 = 16,957,626,228)
+        assertEquals(16957626228L, com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxResidents(31))
+
+        // Worship requirement at L30 vs L31 has accelerated escalation (+0.15 step bonus)
+        val worshipL30 = com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(30)
+        val worshipL31 = com.janetseran.idlecultsimulator.game.GameConfig.calculateMaxWorship(31)
+        assertTrue(worshipL31 > worshipL30 * 2.5)
     }
 
     @Test
@@ -905,8 +913,8 @@ class GameEngineTest {
 
         assertEquals(25.0, t1, 0.001)
         assertEquals(82.5, t2, 0.001)
-        assertEquals(562.5, t5, 0.001)
-        assertEquals(840.0, t6, 0.001)
+        assertEquals(525.0, t5, 0.001)
+        assertEquals(787.5, t6, 0.001)
 
         assertTrue(t2 > t1)
         assertTrue(t5 > t2)
@@ -2125,7 +2133,7 @@ class GameEngineTest {
 
         engine.setBrandNameGearUnlocked(true)
         val worshipUnlocked = engine.gameState.value.worshipPerTap
-        assertEquals(2.20, worshipUnlocked, 0.001)
+        assertEquals(2.02, worshipUnlocked, 0.001)
     }
 
     @Test
@@ -2138,7 +2146,7 @@ class GameEngineTest {
         assertEquals(1, engine.gameState.value.multiTargetCount)
 
         engine.setBrandNameGearUnlocked(true)
-        assertEquals(4, engine.gameState.value.multiTargetCount)
+        assertEquals(2, engine.gameState.value.multiTargetCount)
     }
 
     @Test
@@ -2154,7 +2162,7 @@ class GameEngineTest {
 
         engine.setBrandNameGearUnlocked(true)
         val costWithBrandName = engine.gameState.value.getUpgradeCost(eldritchUpgrade)
-        val expectedCost = eldritchUpgrade.baseCost * 0.98.pow(5.0)
+        val expectedCost = eldritchUpgrade.baseCost * 0.99.pow(5.0)
         assertEquals(expectedCost, costWithBrandName, 0.001)
     }
 
@@ -2197,7 +2205,7 @@ class GameEngineTest {
         val itemsUnlocked = engine.gameState.value.compoundItems
         assertTrue(itemsUnlocked.find { it.id == "occult_book" }!!.description.contains("total conversion rate"))
         assertTrue(itemsUnlocked.find { it.id == "fancy_ritual" }!!.description.contains("base target count"))
-        assertTrue(itemsUnlocked.find { it.id == "financing" }!!.description.contains("Eldritch upgrade costs"))
+        assertTrue(itemsUnlocked.find { it.id == "financing" }!!.description.contains("Eldritch"))
         assertTrue(itemsUnlocked.find { it.id == "merch" }!!.description.contains("Slippery Coins multiplier"))
         assertTrue(itemsUnlocked.find { it.id == "rlyeh_portal" }!!.description.contains("preacher unlocking requirement"))
     }
@@ -2213,10 +2221,10 @@ class GameEngineTest {
         assertEquals(2, engine.gameState.value.laneCapacity)
 
         engine.setBoomingBusinessUnlocked(true)
-        assertEquals(4, engine.gameState.value.laneCapacity)
+        assertEquals(3, engine.gameState.value.laneCapacity)
 
         val upgradeDesc = engine.gameState.value.upgrades.find { it.id == "e_lane_cap_mult" }!!.description
-        assertTrue(upgradeDesc.contains("by 2.0"))
+        assertTrue(upgradeDesc.contains("by 1.75"))
     }
 
     @Test
@@ -2230,10 +2238,10 @@ class GameEngineTest {
         assertEquals(2, engine.gameState.value.multiTargetCount)
 
         engine.setHowLoudCanTheyGetUnlocked(true)
-        assertEquals(4, engine.gameState.value.multiTargetCount)
+        assertEquals(3, engine.gameState.value.multiTargetCount)
 
         val upgradeDesc = engine.gameState.value.upgrades.find { it.id == "e_multi_target_mult" }!!.description
-        assertTrue(upgradeDesc.contains("by 2.0"))
+        assertTrue(upgradeDesc.contains("by 1.75"))
     }
 
     @Test

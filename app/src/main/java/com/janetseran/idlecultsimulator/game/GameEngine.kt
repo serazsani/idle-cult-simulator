@@ -1164,7 +1164,7 @@ class GameEngine(
         }
 
         if (currentState.isCommendationUnlocked("c_brand_name_gear")) {
-            multiTargetBase += currentState.fancyRitualCount
+            multiTargetBase += (currentState.fancyRitualCount * 0.5).toInt()
         }
 
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
@@ -1172,13 +1172,13 @@ class GameEngine(
 
         val baseWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble()) * (1 + conversionRatePerSettlementLevel * currentState.settlementLevel)
         val finalWorshipPerTap = if (currentState.isCommendationUnlocked("c_brand_name_gear")) {
-            baseWorshipPerTap * (1.0 + 0.01 * currentState.occultBookCount)
+            baseWorshipPerTap * (1.0 + 0.001 * currentState.occultBookCount)
         } else {
             baseWorshipPerTap
         }
 
-        val multiTargetMultFactor = if (currentState.isCommendationUnlocked("c_how_loud_can_they_get")) 2.0 else 1.5
-        val laneCapMultFactor = if (currentState.isCommendationUnlocked("c_booming_business")) 2.0 else 1.5
+        val multiTargetMultFactor = if (currentState.isCommendationUnlocked("c_how_loud_can_they_get")) 1.75 else 1.5
+        val laneCapMultFactor = if (currentState.isCommendationUnlocked("c_booming_business")) 1.75 else 1.5
 
         val finalMultiTargetCount = (multiTargetBase * multiTargetMultFactor.pow(multiTargetMultLevel.toDouble())).toInt()
         val finalLaneCapacity = (laneCapBase * laneCapMultFactor.pow(laneCapMultLevel.toDouble())).toInt()
@@ -1198,7 +1198,7 @@ class GameEngine(
             when (upgrade.id) {
                 "e_lane_cap_mult" -> {
                     val targetDesc = if (currentState.isCommendationUnlocked("c_booming_business")) {
-                        "Multiplies queue capacity per lane by 2.0"
+                        "Multiplies queue capacity per lane by 1.75"
                     } else {
                         "Multiplies queue capacity per lane by 1.5"
                     }
@@ -1206,7 +1206,7 @@ class GameEngine(
                 }
                 "e_multi_target_mult" -> {
                     val targetDesc = if (currentState.isCommendationUnlocked("c_how_loud_can_they_get")) {
-                        "Multiplies conversion target number by 2.0"
+                        "Multiplies conversion target number by 1.75"
                     } else {
                         "Multiplies conversion target number by 1.5"
                     }
