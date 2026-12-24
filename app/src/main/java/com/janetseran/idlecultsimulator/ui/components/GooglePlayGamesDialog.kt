@@ -58,13 +58,13 @@ fun GooglePlayGamesDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Default.AccountCircle,
-                        contentDescription = "Google Play Games",
+                        contentDescription = "Google Sign-In",
                         tint = BlueGear,
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Google Play Games",
+                        text = "Google Account",
                         color = BlueGear,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -74,7 +74,7 @@ fun GooglePlayGamesDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Connect your Google Play account to link your cult profile, save your progress, and sync across devices.",
+                    text = "Sign in with your Google Account to save your cult progress and sync across devices.",
                     color = Color.LightGray,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -92,7 +92,7 @@ fun GooglePlayGamesDialog(
                         .border(1.5.dp, BrightPurpleBorder, RoundedCornerShape(10.dp))
                 ) {
                     Text(
-                        text = "CONNECT GOOGLE PLAY",
+                        text = "CONNECT GOOGLE ACCOUNT",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp

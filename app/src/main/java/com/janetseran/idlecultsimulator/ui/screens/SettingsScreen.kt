@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.janetseran.idlecultsimulator.auth.PlayGamesAccountState
+import com.janetseran.idlecultsimulator.auth.GoogleAccountState
 import com.janetseran.idlecultsimulator.ui.NumberFormatMode
 import com.janetseran.idlecultsimulator.ui.components.MenuBackgroundTile
 import com.janetseran.idlecultsimulator.ui.theme.BlueGear
@@ -42,9 +42,9 @@ fun SettingsScreen(
     onFormatModeSelected: (NumberFormatMode) -> Unit,
     modifier: Modifier = Modifier,
     maxOfflineHours: Double = 4.0,
-    playGamesAccountState: PlayGamesAccountState = PlayGamesAccountState(),
-    onConnectPlayGames: () -> Unit = {},
-    onDisconnectPlayGames: () -> Unit = {},
+    googleAccountState: GoogleAccountState = GoogleAccountState(),
+    onConnectGoogle: () -> Unit = {},
+    onDisconnectGoogle: () -> Unit = {},
     onSimulateOffline: (Double) -> Unit = {},
     onClearSave: () -> Unit = {}
 ) {
@@ -132,18 +132,18 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                if (playGamesAccountState.isConnected) {
+                if (googleAccountState.isConnected) {
                     Text(
-                        text = "Connected as: ${playGamesAccountState.displayName ?: "Cult Leader"}",
+                        text = "Connected as: ${googleAccountState.displayName ?: googleAccountState.email ?: "Cult Leader"}",
                         color = Color.Green,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
 
-                    if (!playGamesAccountState.playerId.isNullOrEmpty()) {
+                    if (!googleAccountState.email.isNullOrEmpty()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Player ID: ${playGamesAccountState.playerId}",
+                            text = "Account: ${googleAccountState.email}",
                             color = Color.LightGray,
                             fontSize = 11.sp
                         )
@@ -152,7 +152,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Button(
-                        onClick = onDisconnectPlayGames,
+                        onClick = onDisconnectGoogle,
                         colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -166,10 +166,10 @@ fun SettingsScreen(
                         fontSize = 14.sp
                     )
 
-                    if (!playGamesAccountState.errorMessage.isNullOrEmpty()) {
+                    if (!googleAccountState.errorMessage.isNullOrEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = playGamesAccountState.errorMessage,
+                            text = googleAccountState.errorMessage,
                             color = Color.Yellow.copy(alpha = 0.8f),
                             fontSize = 12.sp
                         )
@@ -178,13 +178,13 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Button(
-                        onClick = onConnectPlayGames,
+                        onClick = onConnectGoogle,
                         colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (playGamesAccountState.isLoading) "Connecting..." else "Connect Google Play Account",
+                            text = if (googleAccountState.isLoading) "Connecting..." else "Connect Google Account",
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )

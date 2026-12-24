@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".IdleCultApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -12,10 +13,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.IdleCultSimulator">
 
-        <!-- Google Play Games Services App ID -->
-        <meta-data
-            android:name="com.google.android.gms.games.APP_ID"
-            android:value="@string/game_services_project_id" />
 
         <activity
             android:name=".MainActivity"

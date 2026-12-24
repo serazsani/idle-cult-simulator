@@ -70,7 +70,8 @@ import com.janetseran.idlecultsimulator.ui.theme.MoneyYellow
 
 @Composable
 fun MainScreen(
-    viewModel: GameViewModel = viewModel()
+    viewModel: GameViewModel = viewModel(),
+    onLaunchGoogleSignIn: () -> Unit = {}
 ) {
     val gameState by viewModel.gameState.collectAsState()
     val numberFormatMode by viewModel.numberFormatMode.collectAsState()
@@ -79,8 +80,8 @@ fun MainScreen(
     val isDailyRewardCombined by viewModel.isDailyRewardCombined.collectAsState()
     val showUpdateNotes by viewModel.showUpdateNotes.collectAsState()
     val carePackageReward by viewModel.carePackageReward.collectAsState()
-    val playGamesAccountState by viewModel.playGamesAccountState.collectAsState()
-    val showPlayGamesStartupPrompt by viewModel.showPlayGamesStartupPrompt.collectAsState()
+    val googleAccountState by viewModel.googleAccountState.collectAsState()
+    val showGoogleStartupPrompt by viewModel.showGoogleStartupPrompt.collectAsState()
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -125,18 +126,16 @@ fun MainScreen(
         )
     }
 
-    if (showPlayGamesStartupPrompt && !showDailyReward && offlineResult == null && !showUpdateNotes) {
+    if (showGoogleStartupPrompt && !showDailyReward && offlineResult == null && !showUpdateNotes) {
         GooglePlayGamesDialog(
-            onSignIn = {
-                activity?.let { viewModel.signInPlayGames(it) }
-            },
+            onSignIn = onLaunchGoogleSignIn,
             onDismiss = {
-                viewModel.dismissPlayGamesStartupPrompt()
+                viewModel.dismissGoogleStartupPrompt()
             }
         )
     }
 
-    val isStartupDialogActive = showDailyReward || offlineResult != null || showUpdateNotes || showPlayGamesStartupPrompt
+    val isStartupDialogActive = showDailyReward || offlineResult != null || showUpdateNotes || showGoogleStartupPrompt
 
     val onSelectNavTab: (Int) -> Unit = { tabIndex ->
         if (!gameState.isTutorialPaused && !gameState.isStep3Active) {
@@ -355,9 +354,9 @@ fun MainScreen(
                         currentFormatMode = numberFormatMode,
                         maxOfflineHours = gameState.maxOfflineHours,
                         onFormatModeSelected = { viewModel.setNumberFormatMode(it) },
-                        playGamesAccountState = playGamesAccountState,
-                        onConnectPlayGames = { activity?.let { viewModel.signInPlayGames(it) } },
-                        onDisconnectPlayGames = { viewModel.disconnectPlayGames() },
+                        googleAccountState = googleAccountState,
+                        onConnectGoogle = onLaunchGoogleSignIn,
+                        onDisconnectGoogle = { viewModel.disconnectGoogleAccount() },
                         onSimulateOffline = { durationSec -> viewModel.simulateOfflineProgress(durationSec) },
                         onClearSave = { viewModel.clearSaveData() }
                     )

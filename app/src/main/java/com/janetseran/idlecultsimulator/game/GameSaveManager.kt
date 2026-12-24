@@ -71,19 +71,19 @@ class GameSaveManager(context: Context) {
         prefs.edit { putString(KEY_LAST_SEEN_VERSION_NAME, versionName) }
     }
 
-    fun savePlayGamesAccountState(isConnected: Boolean, playerId: String?, displayName: String?, iconUri: String?) {
+    fun saveGoogleAccountState(isConnected: Boolean, email: String?, displayName: String?, iconUri: String?) {
         prefs.edit {
             putBoolean(KEY_PLAY_GAMES_CONNECTED, isConnected)
-            putString(KEY_PLAY_GAMES_PLAYER_ID, playerId)
+            putString(KEY_PLAY_GAMES_PLAYER_ID, email)
             putString(KEY_PLAY_GAMES_DISPLAY_NAME, displayName)
             putString(KEY_PLAY_GAMES_ICON_URI, iconUri)
         }
     }
 
-    fun loadPlayGamesAccountInfo(): PlayGamesAccountInfo {
-        return PlayGamesAccountInfo(
+    fun loadGoogleAccountInfo(): GoogleAccountSavedInfo {
+        return GoogleAccountSavedInfo(
             isConnected = prefs.getBoolean(KEY_PLAY_GAMES_CONNECTED, false),
-            playerId = prefs.getString(KEY_PLAY_GAMES_PLAYER_ID, null),
+            email = prefs.getString(KEY_PLAY_GAMES_PLAYER_ID, null),
             displayName = prefs.getString(KEY_PLAY_GAMES_DISPLAY_NAME, null),
             iconUri = prefs.getString(KEY_PLAY_GAMES_ICON_URI, null)
         )
@@ -290,9 +290,40 @@ class GameSaveManager(context: Context) {
         prefs.edit { clear() }
     }
 
-    data class PlayGamesAccountInfo(
+    fun exportSaveToJson(): String {
+        val json = org.json.JSONObject()
+        prefs.all.forEach { (key, value) ->
+            if (value != null) {
+                json.put(key, value)
+            }
+        }
+        return json.toString()
+    }
+
+    fun importSaveFromJson(jsonString: String) {
+        val json = org.json.JSONObject(jsonString)
+        prefs.edit {
+            clear()
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val value = json.get(key)
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Double -> putString(key, value.toString())
+                    is String -> putString(key, value)
+                    else -> putString(key, value.toString())
+                }
+            }
+        }
+    }
+
+    data class GoogleAccountSavedInfo(
         val isConnected: Boolean,
-        val playerId: String?,
+        val email: String?,
         val displayName: String?,
         val iconUri: String?
     )

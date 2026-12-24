@@ -1,11 +1,12 @@
 package com.janetseran.idlecultsimulator.ui
 
-import android.app.Activity
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.janetseran.idlecultsimulator.auth.PlayGamesAccountState
-import com.janetseran.idlecultsimulator.auth.PlayGamesAuthManager
+import com.janetseran.idlecultsimulator.auth.GoogleAccountState
+import com.janetseran.idlecultsimulator.auth.GoogleAccountUser
+import com.janetseran.idlecultsimulator.auth.GoogleAuthManager
 import com.janetseran.idlecultsimulator.game.CompoundItem
 import com.janetseran.idlecultsimulator.game.GameEngine
 import com.janetseran.idlecultsimulator.game.GameSaveManager
@@ -26,6 +27,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val gameState: StateFlow<GameState> = engine.gameState
 
     private val saveManager = GameSaveManager(application)
+    val googleAuthManager = GoogleAuthManager(application)
 
     private val _numberFormatMode = MutableStateFlow(NumberFormatMode.STANDARD)
     val numberFormatMode: StateFlow<NumberFormatMode> = _numberFormatMode.asStateFlow()
@@ -45,11 +47,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _carePackageReward = MutableStateFlow<List<CompoundItem>?>(null)
     val carePackageReward: StateFlow<List<CompoundItem>?> = _carePackageReward.asStateFlow()
 
-    private val _playGamesAccountState = MutableStateFlow(PlayGamesAccountState())
-    val playGamesAccountState: StateFlow<PlayGamesAccountState> = _playGamesAccountState.asStateFlow()
+    private val _googleAccountState = MutableStateFlow(GoogleAccountState())
+    val googleAccountState: StateFlow<GoogleAccountState> = _googleAccountState.asStateFlow()
 
-    private val _showPlayGamesStartupPrompt = MutableStateFlow(false)
-    val showPlayGamesStartupPrompt: StateFlow<Boolean> = _showPlayGamesStartupPrompt.asStateFlow()
+    private val _showGoogleStartupPrompt = MutableStateFlow(false)
+    val showGoogleStartupPrompt: StateFlow<Boolean> = _showGoogleStartupPrompt.asStateFlow()
 
     var versionName: String = "1.0"
         private set
@@ -58,17 +60,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     init {
-        // Load Play Games Account State
-        val savedPgInfo = saveManager.loadPlayGamesAccountInfo()
-        _playGamesAccountState.value = PlayGamesAccountState(
-            isConnected = savedPgInfo.isConnected,
-            playerId = savedPgInfo.playerId,
-            displayName = savedPgInfo.displayName,
-            iconImageUri = savedPgInfo.iconUri
+        // Load Google Account State
+        val savedInfo = saveManager.loadGoogleAccountInfo()
+        _googleAccountState.value = GoogleAccountState(
+            isConnected = savedInfo.isConnected,
+            email = savedInfo.email,
+            displayName = savedInfo.displayName,
+            iconImageUri = savedInfo.iconUri
         )
 
-        if (!savedPgInfo.isConnected) {
-            _showPlayGamesStartupPrompt.value = true
+        if (!savedInfo.isConnected) {
+            _showGoogleStartupPrompt.value = true
         }
 
         // 1. Load saved game state if present
@@ -401,51 +403,61 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _showUpdateNotes.value = false
     }
 
-    fun checkPlayGamesAuthOnStartup(activity: Activity) {
-        PlayGamesAuthManager.checkAuthentication(activity) { isConnected, playerId, displayName, iconUri, errorMsg ->
-            _playGamesAccountState.value = _playGamesAccountState.value.copy(
-                isConnected = isConnected,
-                playerId = playerId ?: _playGamesAccountState.value.playerId,
-                displayName = displayName ?: _playGamesAccountState.value.displayName,
-                iconImageUri = iconUri ?: _playGamesAccountState.value.iconImageUri,
+    fun checkGoogleAuthOnStartup(context: Context) {
+        val lastAccount = googleAuthManager.getLastSignedInAccount()
+        if (lastAccount != null) {
+            _googleAccountState.value = _googleAccountState.value.copy(
+                isConnected = true,
+                email = lastAccount.email,
+                displayName = lastAccount.displayName,
+                iconImageUri = lastAccount.photoUrl,
                 isLoading = false,
-                errorMessage = if (!isConnected) errorMsg else null
+                errorMessage = null
             )
-            if (isConnected) {
-                _showPlayGamesStartupPrompt.value = false
-                saveManager.savePlayGamesAccountState(
-                    true,
-                    _playGamesAccountState.value.playerId,
-                    _playGamesAccountState.value.displayName,
-                    _playGamesAccountState.value.iconImageUri
+            _showGoogleStartupPrompt.value = false
+            saveManager.saveGoogleAccountState(
+                true,
+                lastAccount.email,
+                lastAccount.displayName,
+                lastAccount.photoUrl
+            )
+        }
+    }
+
+    fun onGoogleSignInResult(result: Result<GoogleAccountUser>) {
+        _showGoogleStartupPrompt.value = false
+        result.fold(
+            onSuccess = { user ->
+                _googleAccountState.value = GoogleAccountState(
+                    isConnected = true,
+                    email = user.email,
+                    displayName = user.displayName,
+                    iconImageUri = user.photoUrl,
+                    isLoading = false,
+                    errorMessage = null
                 )
+                saveManager.saveGoogleAccountState(true, user.email, user.displayName, user.photoUrl)
+            },
+            onFailure = { error ->
+                _googleAccountState.value = GoogleAccountState(
+                    isConnected = false,
+                    isLoading = false,
+                    errorMessage = error.localizedMessage ?: "Google Sign-In failed"
+                )
+                saveManager.saveGoogleAccountState(false, null, null, null)
             }
+        )
+    }
+
+    fun disconnectGoogleAccount() {
+        googleAuthManager.signOut {
+            _googleAccountState.value = GoogleAccountState(isConnected = false)
+            saveManager.saveGoogleAccountState(false, null, null, null)
         }
     }
 
-    fun signInPlayGames(activity: Activity) {
-        _showPlayGamesStartupPrompt.value = false
-        _playGamesAccountState.value = _playGamesAccountState.value.copy(isLoading = true, errorMessage = null)
-        PlayGamesAuthManager.signIn(activity) { isConnected, playerId, displayName, iconUri, errorMsg ->
-            _playGamesAccountState.value = PlayGamesAccountState(
-                isConnected = isConnected,
-                playerId = playerId,
-                displayName = displayName,
-                iconImageUri = iconUri,
-                isLoading = false,
-                errorMessage = if (!isConnected) (errorMsg ?: "Could not connect to Google Play Games") else null
-            )
-            saveManager.savePlayGamesAccountState(isConnected, playerId, displayName, iconUri)
-        }
-    }
-
-    fun disconnectPlayGames() {
-        _playGamesAccountState.value = PlayGamesAccountState(isConnected = false)
-        saveManager.savePlayGamesAccountState(false, null, null, null)
-    }
-
-    fun dismissPlayGamesStartupPrompt() {
-        _showPlayGamesStartupPrompt.value = false
+    fun dismissGoogleStartupPrompt() {
+        _showGoogleStartupPrompt.value = false
     }
 
     private fun getPackageVersionInfo(): Pair<Int, String> {

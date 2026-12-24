@@ -10,7 +10,7 @@ import androidx.activity.viewModels
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.janetseran.idlecultsimulator.auth.PlayGamesAuthManager
+import androidx.activity.result.contract.ActivityResultContracts
 import com.janetseran.idlecultsimulator.ui.GameViewModel
 import com.janetseran.idlecultsimulator.ui.MainScreen
 import com.janetseran.idlecultsimulator.ui.theme.IdleCultSimulatorTheme
@@ -18,11 +18,18 @@ import com.janetseran.idlecultsimulator.ui.theme.IdleCultSimulatorTheme
 class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels()
 
+    private val googleSignInLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        val authResult = viewModel.googleAuthManager.handleSignInResult(data)
+        viewModel.onGoogleSignInResult(authResult)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        PlayGamesAuthManager.initSdk(this)
-        viewModel.checkPlayGamesAuthOnStartup(this)
+        viewModel.checkGoogleAuthOnStartup(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
@@ -34,7 +41,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             IdleCultSimulatorTheme {
-                MainScreen(viewModel = viewModel)
+                MainScreen(
+                    viewModel = viewModel,
+                    onLaunchGoogleSignIn = { googleSignInLauncher.launch(viewModel.googleAuthManager.getSignInIntent()) }
+                )
             }
         }
     }

@@ -479,9 +479,9 @@ object GameConfig {
     fun getCompoundItemDescription(id: String, isBrandNameGearUnlocked: Boolean): String {
         return when (id) {
             "chest" -> if (isBrandNameGearUnlocked) {
-                "Tap to see what's inside!"
-            } else {
                 "Tap to see what's inside (times two)!"
+            } else {
+                "Tap to see what's inside!"
             }
             "occult_book" -> if (isBrandNameGearUnlocked) {
                 "+2% Eldritch Points gain on prestige. Adds +0.1% total conversion rate."

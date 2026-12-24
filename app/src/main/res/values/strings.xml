@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Idle Cult Simulator</string>
-    <!-- Replace this placeholder with your real Google Play Console App ID (e.g., 123456789000) -->
-    <string name="game_services_project_id">123456789000</string>
+    <string name="app_name">Cult Simulator Idle</string>
+    <string name="default_web_client_id">13221045633-9pd9lqce2grqeqlsjlegnl2dshls2o9s.apps.googleusercontent.com</string>
 </resources>
