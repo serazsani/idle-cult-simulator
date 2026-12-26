@@ -18,7 +18,7 @@ object GameConfig {
 
     // Income & Interval Initial Settings
     const val INITIAL_FOLLOWER_INTERVAL_SEC: Double = 5.0
-    const val MIN_FOLLOWER_INTERVAL_SEC: Double = 0.5
+    const val MIN_FOLLOWER_INTERVAL_SEC: Double = 0.3
 
     const val INITIAL_PREACHER_INTERVAL_SEC: Double = 5.0
     const val MIN_PREACHER_INTERVAL_SEC: Double = 0.5
@@ -57,8 +57,8 @@ object GameConfig {
     private fun getWorshipScalingFactorForLevel(level: Int): Double {
         val tier = ((level - 1) / 5).coerceAtLeast(0)
         val advancedTier = ((level - 15) / 5).coerceAtLeast(0)
-        val endgameRamp = if (level > 30) (level - 30) * 0.15 else 0.0
-        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15) + (advancedTier * 0.1) + endgameRamp
+        val endgameRamp = (level - 30).coerceAtLeast(0)
+        return BASE_WORSHIP_SCALING_FACTOR + (tier * 0.15) + (advancedTier * 0.15) + endgameRamp * 0.15
     }
 
     /**
@@ -462,12 +462,12 @@ object GameConfig {
             Upgrade(
                 id = "e_i_want_the_world",
                 name = "I want the world!",
-                description = "Final conversion rate is increased by 10% per current Settlement level",
+                description = "Final conversion rate is increased by 5% per current Settlement level",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.CONVERSION_RATE_PER_SETTLEMENT,
                 baseCost = 10000.0,
                 costMultiplier = 1.90,
-                effectValuePerLevel = 0.1,
+                effectValuePerLevel = 0.05,
                 maxLevel = 10
             )
         )
