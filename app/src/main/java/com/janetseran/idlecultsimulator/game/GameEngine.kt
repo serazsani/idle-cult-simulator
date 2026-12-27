@@ -169,27 +169,17 @@ class GameEngine(
                     }
                 }
 
-                // C. "Bring your mom too!" Extra Conversion Check
+                // C. "Bring your mom too!" Extra Conversion Check (from un-queued remaining resident pool)
                 val convertedInThisTick = currentConverted - convertedAtStartOfTick
-                if (convertedInThisTick > 0L && currentUnconverted > 0L && currentState.bringYourMomChance > 0.0) {
+                val unqueuedRemainingPool = (currentUnconverted - updatedLaneCounts.sum()).coerceAtLeast(0L)
+                if (convertedInThisTick > 0L && unqueuedRemainingPool > 0L && currentState.bringYourMomChance > 0.0) {
                     if (Random.nextDouble() < currentState.bringYourMomChance) {
-                        val extraToConvert = (convertedInThisTick * 0.10).roundToLong().coerceAtLeast(1L).coerceAtMost(currentUnconverted)
+                        val extraToConvert = (convertedInThisTick * 0.10).roundToLong().coerceAtLeast(1L).coerceAtMost(unqueuedRemainingPool)
                         if (extraToConvert > 0L) {
                             currentUnconverted = (currentUnconverted - extraToConvert).coerceAtLeast(0L)
                             currentConverted += extraToConvert
                             currentRunConverted += extraToConvert
                             currentAllTimeConverted += extraToConvert
-
-                            var remainingExtraToMark = extraToConvert
-                            for (resident in updatedResidents) {
-                                if (remainingExtraToMark <= 0L) break
-                                if (!resident.isConverted) {
-                                    resident.isConverted = true
-                                    resident.currentWorship = currentState.currentMaxWorship
-                                    convertedLanesThisTick.add(resident.laneIndex)
-                                    remainingExtraToMark--
-                                }
-                            }
                         }
                     }
                 }

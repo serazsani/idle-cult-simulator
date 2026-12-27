@@ -1,5 +1,6 @@
 package com.janetseran.idlecultsimulator
 
+import com.janetseran.idlecultsimulator.game.GameConfig
 import com.janetseran.idlecultsimulator.game.GameEngine
 import com.janetseran.idlecultsimulator.game.GameState
 import com.janetseran.idlecultsimulator.game.OfflineProgressCalculator
@@ -1864,6 +1865,73 @@ class GameEngineTest {
         // Cost scaling check: base 1.5B, multiplier 1.6
         assertEquals(1_500_000_000.0 * 1.6, bringYourMom.currentCost, 0.01)
         assertEquals(50, bringYourMom.maxLevel)
+    }
+
+    @Test
+    fun testBringYourMomConvertsFromUnqueuedPoolAndDoesNotUseLaneResidents() {
+        val engine = GameEngine(initialTutorialStep = 6)
+        val initialState = engine.gameState.value.copy(
+            tutorialStep = 6,
+            unconvertedResidentsCount = 61L,
+            convertedFollowersCount = 0L,
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            bringYourMomChance = 1.0, // Guaranteed trigger
+            worshipPerTap = 100.0,
+            currentMaxWorship = 10.0, // Preacher will convert instantly
+            preacherTickIntervalSec = 0.5,
+            laneCapacity = 10,
+            laneResidentsCount = listOf(10L, 10L, 10L, 10L, 10L, 10L) // 60 queued in lanes, 1 in un-queued pool
+        )
+        setGameState(engine, initialState)
+
+        // Run 0.5s tick: preacher converts 1 resident in lane 0; Bring your mom converts 1 from unqueued pool.
+        engine.tick(0.5)
+
+        val stateAfterTick = engine.gameState.value
+
+        // Preacher converted 1 resident from lane 0.
+        // Bring your mom converted 1 extra resident from un-queued remaining pool (leaving 0 unqueued).
+        // Total converted should be 2.
+        assertEquals(2L, stateAfterTick.convertedFollowersCount)
+        assertEquals(59L, stateAfterTick.unconvertedResidentsCount)
+
+        // Lane 0 was decremented by preacher only (to 9). Since unqueued pool had only 1 which was used by Bring Your Mom,
+        // no unassigned residents remain to replenish lane 0.
+        // Total lane count is 59 (showing 1 resident consumed from lanes by preacher, and 1 consumed from unqueued pool).
+        assertEquals(59L, stateAfterTick.laneResidentsCount.sum())
+        assertEquals(listOf(9L, 10L, 10L, 10L, 10L, 10L), stateAfterTick.laneResidentsCount)
+    }
+
+    @Test
+    fun testBringYourMomDoesNotTriggerWhenUnqueuedPoolIsEmpty() {
+        val engine = GameEngine(initialTutorialStep = 6)
+        val initialState = engine.gameState.value.copy(
+            tutorialStep = 6,
+            unconvertedResidentsCount = 60L,
+            convertedFollowersCount = 0L,
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            bringYourMomChance = 1.0, // Guaranteed trigger if pool available
+            worshipPerTap = 100.0,
+            currentMaxWorship = 10.0,
+            preacherTickIntervalSec = 0.5,
+            laneCapacity = 10,
+            laneResidentsCount = listOf(10L, 10L, 10L, 10L, 10L, 10L) // 60 residents in lanes, 0 un-queued pool!
+        )
+        setGameState(engine, initialState)
+
+        // Run one preacher tick
+        engine.tick(0.5)
+
+        val stateAfterTick = engine.gameState.value
+
+        // Preacher converted 1 resident from lane 0.
+        // Bring your mom cannot convert extra because unqueued remaining pool is 0.
+        // Total converted should be 1.
+        assertEquals(1L, stateAfterTick.convertedFollowersCount)
+        assertEquals(59L, stateAfterTick.unconvertedResidentsCount)
+        assertEquals(59L, stateAfterTick.laneResidentsCount.sum())
     }
 
     @Test
