@@ -11,6 +11,7 @@ import com.janetseran.idlecultsimulator.game.CompoundItem
 import com.janetseran.idlecultsimulator.game.GameEngine
 import com.janetseran.idlecultsimulator.game.GameSaveManager
 import com.janetseran.idlecultsimulator.game.GameState
+import com.janetseran.idlecultsimulator.game.GoogleDriveSaveManager
 import com.janetseran.idlecultsimulator.game.OfflineProgressCalculator
 import com.janetseran.idlecultsimulator.game.UpgradeCategory
 import com.janetseran.idlecultsimulator.game.VersionNote
@@ -28,6 +29,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val saveManager = GameSaveManager(application)
     val googleAuthManager = GoogleAuthManager(application)
+    private val googleDriveSaveManager = GoogleDriveSaveManager(application)
 
     private val _numberFormatMode = MutableStateFlow(NumberFormatMode.STANDARD)
     val numberFormatMode: StateFlow<NumberFormatMode> = _numberFormatMode.asStateFlow()
@@ -52,6 +54,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _showGoogleStartupPrompt = MutableStateFlow(false)
     val showGoogleStartupPrompt: StateFlow<Boolean> = _showGoogleStartupPrompt.asStateFlow()
+
+    private val _cloudSaveStatus = MutableStateFlow<String?>(null)
+    val cloudSaveStatus: StateFlow<String?> = _cloudSaveStatus.asStateFlow()
+
+    private val _isCloudOperationInProgress = MutableStateFlow(false)
+    val isCloudOperationInProgress: StateFlow<Boolean> = _isCloudOperationInProgress.asStateFlow()
 
     var versionName: String = "1.0"
         private set
@@ -453,11 +461,65 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         googleAuthManager.signOut {
             _googleAccountState.value = GoogleAccountState(isConnected = false)
             saveManager.saveGoogleAccountState(false, null, null, null)
+            _cloudSaveStatus.value = null
         }
     }
 
     fun dismissGoogleStartupPrompt() {
         _showGoogleStartupPrompt.value = false
+    }
+
+    fun uploadSaveToCloud() {
+        viewModelScope.launch {
+            _isCloudOperationInProgress.value = true
+            _cloudSaveStatus.value = "Uploading save to Google Drive..."
+            saveGame()
+            val jsonString = saveManager.exportSaveToJson()
+            val result = googleDriveSaveManager.uploadSaveToCloud(jsonString)
+            result.fold(
+                onSuccess = {
+                    _cloudSaveStatus.value = "Successfully uploaded to Google Drive!"
+                    _isCloudOperationInProgress.value = false
+                },
+                onFailure = { error ->
+                    _cloudSaveStatus.value = "Cloud upload failed: ${error.localizedMessage}"
+                    _isCloudOperationInProgress.value = false
+                }
+            )
+        }
+    }
+
+    fun restoreSaveFromCloud() {
+        viewModelScope.launch {
+            _isCloudOperationInProgress.value = true
+            _cloudSaveStatus.value = "Downloading save from Google Drive..."
+            val result = googleDriveSaveManager.downloadSaveFromCloud()
+            result.fold(
+                onSuccess = { jsonString ->
+                    if (!jsonString.isNullOrEmpty()) {
+                        saveManager.importSaveFromJson(jsonString)
+                        val loaded = saveManager.loadGame()
+                        if (loaded != null) {
+                            engine.loadState(loaded)
+                            _cloudSaveStatus.value = "Successfully restored save from Google Drive!"
+                        } else {
+                            _cloudSaveStatus.value = "Restored cloud save file was invalid."
+                        }
+                    } else {
+                        _cloudSaveStatus.value = "No cloud save found in Google Drive."
+                    }
+                    _isCloudOperationInProgress.value = false
+                },
+                onFailure = { error ->
+                    _cloudSaveStatus.value = "Cloud restore failed: ${error.localizedMessage}"
+                    _isCloudOperationInProgress.value = false
+                }
+            )
+        }
+    }
+
+    fun clearCloudSaveStatus() {
+        _cloudSaveStatus.value = null
     }
 
     private fun getPackageVersionInfo(): Pair<Int, String> {

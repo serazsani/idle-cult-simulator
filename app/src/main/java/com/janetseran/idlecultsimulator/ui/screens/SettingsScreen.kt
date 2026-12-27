@@ -43,8 +43,12 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     maxOfflineHours: Double = 4.0,
     googleAccountState: GoogleAccountState = GoogleAccountState(),
+    cloudSaveStatus: String? = null,
+    isCloudOperationInProgress: Boolean = false,
     onConnectGoogle: () -> Unit = {},
     onDisconnectGoogle: () -> Unit = {},
+    onUploadSaveToCloud: () -> Unit = {},
+    onRestoreSaveFromCloud: () -> Unit = {},
     onSimulateOffline: (Double) -> Unit = {},
     onClearSave: () -> Unit = {}
 ) {
@@ -149,7 +153,54 @@ fun SettingsScreen(
                         )
                     }
 
+                    if (!cloudSaveStatus.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = cloudSaveStatus,
+                            color = if (cloudSaveStatus.contains("failed") || cloudSaveStatus.contains("invalid")) Color.Yellow else Color.Cyan,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onUploadSaveToCloud,
+                            enabled = !isCloudOperationInProgress,
+                            colors = ButtonDefaults.buttonColors(containerColor = FaithPurple),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "Upload to Cloud",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        Button(
+                            onClick = onRestoreSaveFromCloud,
+                            enabled = !isCloudOperationInProgress,
+                            colors = ButtonDefaults.buttonColors(containerColor = BlueGear),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "Restore from Cloud",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Button(
                         onClick = onDisconnectGoogle,

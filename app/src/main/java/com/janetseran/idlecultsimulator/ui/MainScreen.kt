@@ -82,6 +82,8 @@ fun MainScreen(
     val carePackageReward by viewModel.carePackageReward.collectAsState()
     val googleAccountState by viewModel.googleAccountState.collectAsState()
     val showGoogleStartupPrompt by viewModel.showGoogleStartupPrompt.collectAsState()
+    val cloudSaveStatus by viewModel.cloudSaveStatus.collectAsState()
+    val isCloudOperationInProgress by viewModel.isCloudOperationInProgress.collectAsState()
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -355,8 +357,12 @@ fun MainScreen(
                         maxOfflineHours = gameState.maxOfflineHours,
                         onFormatModeSelected = { viewModel.setNumberFormatMode(it) },
                         googleAccountState = googleAccountState,
+                        cloudSaveStatus = cloudSaveStatus,
+                        isCloudOperationInProgress = isCloudOperationInProgress,
                         onConnectGoogle = onLaunchGoogleSignIn,
                         onDisconnectGoogle = { viewModel.disconnectGoogleAccount() },
+                        onUploadSaveToCloud = { viewModel.uploadSaveToCloud() },
+                        onRestoreSaveFromCloud = { viewModel.restoreSaveFromCloud() },
                         onSimulateOffline = { durationSec -> viewModel.simulateOfflineProgress(durationSec) },
                         onClearSave = { viewModel.clearSaveData() }
                     )
