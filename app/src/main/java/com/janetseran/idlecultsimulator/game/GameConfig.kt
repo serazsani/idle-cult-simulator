@@ -725,6 +725,13 @@ object GameConfig {
                 cost = 1,
                 prerequisiteIds = listOf("c_vip_sacrifice")
             )
+            /*to add:
+                c_stellar_neighborhood (unlock Stellar stage)
+                c_something_extra (voluntelling max level = 15) req c_stellar_neighborhood
+                c_outsourcing_2 (unlocks Outsourcing II eldritch upgrade: super expensive +1/2/3/4/5 super preachers) req c_something_extra
+                c_rsvp (unlocks ability to auto-buy preachers when req follower count is met) req c_stellar_neighborhood
+                c_unlimited_power (upgrades dysangelism per level multi to 1.75) req c_rsvp
+             */
         )
     }
 

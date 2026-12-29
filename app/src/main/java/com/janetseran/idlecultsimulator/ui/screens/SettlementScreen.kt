@@ -118,7 +118,7 @@ fun SettlementScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${gameState.stage.displayName} (Lvl ${gameState.settlementLevel})",
+                    text = "${gameState.stage.displayName} ${if (gameState.settlementLevel % 5 == 0) 5 else gameState.settlementLevel % 5}",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp

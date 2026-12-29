@@ -1160,7 +1160,9 @@ class GameEngine(
         val totalPreachers = currentState.unlockedPreachersCount + superPreachers
         tapPowerBase += preacherBaseBonusPerPreacher * totalPreachers
 
-        val baseWorshipPerTap = tapPowerBase * 1.5.pow(tapPowerMultLevel.toDouble()) * (1 + conversionRatePerSettlementLevel * currentState.settlementLevel)
+        val worshipMultFactor = if (currentState.isCommendationUnlocked("c_unlimited_power")) 1.75 else 1.5
+
+        val baseWorshipPerTap = tapPowerBase * worshipMultFactor.pow(tapPowerMultLevel.toDouble()) * (1 + conversionRatePerSettlementLevel * currentState.settlementLevel)
         val finalWorshipPerTap = if (currentState.isCommendationUnlocked("c_brand_name_gear")) {
             baseWorshipPerTap * (1.0 + 0.001 * currentState.occultBookCount)
         } else {
@@ -1201,6 +1203,30 @@ class GameEngine(
                         "Multiplies conversion target number by 1.5"
                     }
                     if (upgrade.description != targetDesc) upgrade.copy(description = targetDesc) else upgrade
+                }
+                "e_worship_power_mult" -> {
+                    val targetDesc = if (currentState.isCommendationUnlocked("c_unlimited_power")) {
+                        "Multiplies final worship conversion power by 1.75"
+                    } else {
+                        "Multiplies final worship conversion power by 1.5"
+                    }
+                    if (upgrade.description != targetDesc) upgrade.copy(description = targetDesc) else upgrade
+                }
+                "e_super_preacher_bonus" ->{
+                    val targetMaxLevel = if (currentState.isCommendationUnlocked("c_something_extra")) {
+                        30
+                    } else {
+                        15
+                    }
+                    if (upgrade.maxLevel != targetMaxLevel) upgrade.copy(maxLevel = targetMaxLevel) else upgrade
+                }
+                "e_super_preacher_bonus" ->{
+                    val targetMaxLevel = if (currentState.isCommendationUnlocked("c_something_extra")) {
+                        30
+                    } else {
+                        15
+                    }
+                    if (upgrade.maxLevel != targetMaxLevel) upgrade.copy(maxLevel = targetMaxLevel) else upgrade
                 }
                 else -> upgrade
             }

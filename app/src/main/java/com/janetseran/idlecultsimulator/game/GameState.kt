@@ -154,6 +154,7 @@ data class GameState(
             "s_bring_your_mom" -> upgrades.find { it.id == "w_preacher_speed" }?.isMaxed == true
             "w_megachurch" -> upgrades.find { it.id == "w_slippery_coins"}?.isMaxed == true
             "s_in_gold" -> upgrades.find { it.id == "s_bring_your_mom"}?.isMaxed == true
+            "e_outsourcing_2" -> isCommendationUnlocked("c_outsourcing_2")
             else -> true
         }
     }
