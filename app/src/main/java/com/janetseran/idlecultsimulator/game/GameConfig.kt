@@ -706,8 +706,31 @@ object GameConfig {
                 name = "We have liftoff",
                 description = "Leave the planet the first time",
                 rewardChests = 10
+            ),
+            Achievement(
+                id = "a_six_seven",
+                name = "Six Seven",
+                description = "Have 67 Financing items. It's what the kids like, right?",
+                rewardChests = 5
+            ),
+            Achievement(
+                id = "a_so_you_like_this_huh",
+                name = "So you like this huh",
+                description = "Log in for a total of 7 days",
+                rewardChests = 7
+            ),
+            Achievement(
+                id = "a_its_been_how_long",
+                name = "It's been how long?!",
+                description = "Log in for a total of 30 days",
+                rewardChests = 10
+            ),
+            Achievement(
+                id = "a_highly_commended",
+                name = "Highly Commended",
+                description = "Unlock your first Commendation",
+                rewardChests = 5
             )
-
         )
     }
 

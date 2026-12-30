@@ -1470,6 +1470,38 @@ class GameEngineTest {
     }
 
     @Test
+    fun testNewRequestedAchievements() {
+        val engine = GameEngine()
+        val items = engine.gameState.value.compoundItems.map { it.copy() }
+        items.find { it.id == "financing" }?.count = 67
+        setGameState(engine, engine.gameState.value.copy(
+            compoundItems = items,
+            totalDailyChestsClaimed = 30L,
+            commendations = mapOf("c_rocket_surgery" to true)
+        ))
+
+        val toasts = engine.evaluateAchievements()
+        val sixSeven = engine.gameState.value.achievements.find { it.id == "a_six_seven" }!!
+        val login7 = engine.gameState.value.achievements.find { it.id == "a_so_you_like_this_huh" }!!
+        val login30 = engine.gameState.value.achievements.find { it.id == "a_its_been_how_long" }!!
+        val commended = engine.gameState.value.achievements.find { it.id == "a_highly_commended" }!!
+
+        assertTrue(sixSeven.isUnlocked)
+        assertEquals(5, sixSeven.rewardChests)
+        assertTrue(login7.isUnlocked)
+        assertEquals(7, login7.rewardChests)
+        assertTrue(login30.isUnlocked)
+        assertEquals(10, login30.rewardChests)
+        assertTrue(commended.isUnlocked)
+        assertEquals(5, commended.rewardChests)
+
+        assertTrue(toasts.any { it.contains("Six Seven") })
+        assertTrue(toasts.any { it.contains("So you like this huh") })
+        assertTrue(toasts.any { it.contains("It's been how long?!") })
+        assertTrue(toasts.any { it.contains("Highly Commended") })
+    }
+
+    @Test
     fun testSacrificeYieldUpgrades() {
         val engine = GameEngine()
 

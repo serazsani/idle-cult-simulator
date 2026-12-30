@@ -1426,6 +1426,10 @@ class GameEngine(
                 "a_that_was_fast" -> currentState.hasConvertedEntireSettlementInOneGo
                 "a_brand_recognition" -> currentState.merchCount >= 20
                 "a_liftoff" -> currentState.settlementLevel >= 31
+                "a_six_seven" -> currentState.financingCount >= 67
+                "a_so_you_like_this_huh" -> currentState.totalDailyChestsClaimed >= 7L
+                "a_its_been_how_long" -> currentState.totalDailyChestsClaimed >= 30L
+                "a_highly_commended" -> currentState.commendations.values.any { it }
                 else -> false
             }
 
