@@ -236,6 +236,7 @@ fun EldritchGiftsScreen(
         if (showPrestigeDialog) {
             CthulhuPrestigeDialog(
                 pointsGained = gameState.pendingEldritchPointsOnPrestige,
+                numberFormatMode = numberFormatMode,
                 onConfirmPrestige = { onSummonGreatOne() },
                 onDismiss = { showPrestigeDialog = false }
             )

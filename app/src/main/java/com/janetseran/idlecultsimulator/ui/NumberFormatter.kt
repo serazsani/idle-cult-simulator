@@ -11,7 +11,7 @@ enum class NumberFormatMode {
 object NumberFormatter {
 
     private val STANDARD_SUFFIXES = arrayOf(
-        "", "k", "m", "b", "t", "q", "qi", "sx", "sp", "o", "n", "d"
+        "", "k", "m", "b", "t", "q", "qi", "sx", "sp", "oc", "no", "dc", "ud", "dd", "td"
     )
 
     fun format(value: Double, mode: NumberFormatMode = NumberFormatMode.STANDARD): String {

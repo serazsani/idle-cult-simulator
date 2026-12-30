@@ -28,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.janetseran.idlecultsimulator.ui.NumberFormatMode
+import com.janetseran.idlecultsimulator.ui.NumberFormatter
 import com.janetseran.idlecultsimulator.R
 import com.janetseran.idlecultsimulator.ui.theme.BrightPurpleBorder
 import com.janetseran.idlecultsimulator.ui.theme.EldritchGreen
@@ -54,6 +56,7 @@ object CthulhuDissatisfactionQuotes {
 @Composable
 fun CthulhuPrestigeDialog(
     pointsGained: Long,
+    numberFormatMode: NumberFormatMode,
     onConfirmPrestige: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -63,6 +66,7 @@ fun CthulhuPrestigeDialog(
         CthulhuPrestigeDialogContent(
             randomQuote = randomQuote,
             pointsGained = pointsGained,
+            numberFormatMode = numberFormatMode,
             onConfirmPrestige = onConfirmPrestige,
             onDismiss = onDismiss
         )
@@ -73,6 +77,7 @@ fun CthulhuPrestigeDialog(
 fun CthulhuPrestigeDialogContent(
     randomQuote: String,
     pointsGained: Long,
+    numberFormatMode: NumberFormatMode,
     onConfirmPrestige: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -143,7 +148,7 @@ fun CthulhuPrestigeDialogContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Summon for ",
+                        text = "Gain ",
                         color = EldritchGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
@@ -155,7 +160,7 @@ fun CthulhuPrestigeDialogContent(
                         colorFilter = ColorFilter.tint(EldritchGreen)
                     )
                     Text(
-                        text = " $pointsGained",
+                        text = " ${NumberFormatter.format(pointsGained.toDouble(),numberFormatMode)}$",
                         color = EldritchGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
@@ -172,6 +177,7 @@ fun CthulhuPrestigeDialogPreview() {
     CthulhuPrestigeDialogContent(
         randomQuote = "Is this all your pitiful realm can muster?",
         pointsGained = 1250L,
+        numberFormatMode = NumberFormatMode.STANDARD,
         onConfirmPrestige = {},
         onDismiss = {}
     )
