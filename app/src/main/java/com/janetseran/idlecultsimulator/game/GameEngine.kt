@@ -59,7 +59,6 @@ class GameEngine(
         // 2. Preacher & Super Preacher Conversion Timer
         var newPreacherProgress = currentState.preacherIncomeProgressSec + deltaTimeSec
         val preacherInterval = currentState.preacherTickIntervalSec.coerceAtLeast(GameConfig.MIN_PREACHER_INTERVAL_SEC)
-        val initialUnconvertedInTick = currentState.unconvertedResidentsCount
         val totalResidentsInSettlement = currentState.totalResidentsInSettlement
         var currentUnconverted = currentState.unconvertedResidentsCount
         var currentConverted = currentState.convertedFollowersCount
@@ -67,6 +66,7 @@ class GameEngine(
         var currentAllTimeConverted = currentState.totalAllTimeConvertedResidents
         var lastConvertedLane = currentState.lastConvertedLane
         val convertedLanesThisTick = mutableListOf<Int>()
+        var convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo
 
         val activePreachers = PreacherManager.getActivePreacherCount(
             unlockedPreachersCount = currentState.unlockedPreachersCount,
@@ -82,6 +82,7 @@ class GameEngine(
             newPreacherProgress %= preacherInterval
 
             repeat(preacherTicks) {
+                val unconvertedAtStartOfTick = currentUnconverted
                 val convertedAtStartOfTick = currentConverted
 
                 // A. Normal Preachers (1 lane per preacher, fallback to next available lane if preferred is empty)
@@ -183,6 +184,10 @@ class GameEngine(
                         }
                     }
                 }
+
+                if (totalResidentsInSettlement > 0L && unconvertedAtStartOfTick == totalResidentsInSettlement && currentUnconverted == 0L) {
+                    convertedEntireSettlementInOneGo = true
+                }
             }
         }
 
@@ -225,9 +230,6 @@ class GameEngine(
             unlockedPreachersCount = currentState.unlockedPreachersCount,
             currentSettlementFollowers = currentConverted
         )
-
-        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
-            (totalResidentsInSettlement > 0L && initialUnconvertedInTick == totalResidentsInSettlement && currentUnconverted == 0L)
 
         val isStep3Triggered = currentState.tutorialStep == 3 && !currentState.isStep3Active && (newMoney > 0.0 || newFaith > 0.0)
 
@@ -1049,9 +1051,7 @@ class GameEngine(
             currentSettlementFollowers = newConverted
         )
 
-        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo ||
-            (newSettlementLevel > currentState.settlementLevel) ||
-            (currentState.totalResidentsInSettlement > 0L && currentState.unconvertedResidentsCount == currentState.totalResidentsInSettlement && newUnconverted == 0L)
+        val convertedEntireSettlementInOneGo = currentState.hasConvertedEntireSettlementInOneGo
 
         _gameState.value = currentState.copy(
             settlementLevel = newSettlementLevel,

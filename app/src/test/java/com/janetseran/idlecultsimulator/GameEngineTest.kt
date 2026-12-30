@@ -1470,6 +1470,65 @@ class GameEngineTest {
     }
 
     @Test
+    fun testConvertedEntireSettlementInOneGoPreacherAndOffline() {
+        // 1. Offline progress should NOT unlock hasConvertedEntireSettlementInOneGo
+        val engineOffline = GameEngine()
+        setGameState(engineOffline, engineOffline.gameState.value.copy(
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            hasConvertedEntireSettlementInOneGo = false
+        ))
+        engineOffline.applyOfflineProgress(3600.0)
+        assertEquals(0L, engineOffline.gameState.value.unconvertedResidentsCount)
+        assertFalse(engineOffline.gameState.value.hasConvertedEntireSettlementInOneGo)
+
+        // 2. Single preacher tick converting entire settlement in one tick DOES unlock it
+        val engineSingleTick = GameEngine()
+        val totalSingle = engineSingleTick.gameState.value.totalResidentsInSettlement
+        setGameState(engineSingleTick, engineSingleTick.gameState.value.copy(
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            laneCapacity = totalSingle.toInt(),
+            laneResidentsCount = listOf(totalSingle, 0L, 0L, 0L, 0L, 0L),
+            multiTargetCount = totalSingle.toInt(),
+            worshipPerTap = 100.0,
+            currentMaxWorship = 5.0,
+            preacherTickIntervalSec = 1.0,
+            hasConvertedEntireSettlementInOneGo = false
+        ))
+        engineSingleTick.tick(1.0)
+        assertEquals(0L, engineSingleTick.gameState.value.unconvertedResidentsCount)
+        assertTrue(engineSingleTick.gameState.value.hasConvertedEntireSettlementInOneGo)
+
+        // 3. Multi-tick preacher conversion over multiple ticks does NOT unlock it
+        val engineMultiTick = GameEngine()
+        val totalMulti = 10L
+        setGameState(engineMultiTick, engineMultiTick.gameState.value.copy(
+            totalResidentsInSettlement = totalMulti,
+            unconvertedResidentsCount = totalMulti,
+            convertedFollowersCount = 0L,
+            unlockedPreachersCount = 1,
+            activePreachersCount = 1,
+            laneCapacity = 10,
+            laneResidentsCount = listOf(10L, 0L, 0L, 0L, 0L, 0L),
+            multiTargetCount = 1,
+            worshipPerTap = 100.0,
+            currentMaxWorship = 5.0,
+            preacherTickIntervalSec = 1.0,
+            hasConvertedEntireSettlementInOneGo = false
+        ))
+        engineMultiTick.tick(1.0)
+        assertTrue(engineMultiTick.gameState.value.unconvertedResidentsCount > 0L)
+        assertFalse(engineMultiTick.gameState.value.hasConvertedEntireSettlementInOneGo)
+
+        repeat(10) {
+            engineMultiTick.tick(1.0)
+        }
+        assertEquals(0L, engineMultiTick.gameState.value.unconvertedResidentsCount)
+        assertFalse(engineMultiTick.gameState.value.hasConvertedEntireSettlementInOneGo)
+    }
+
+    @Test
     fun testNewRequestedAchievements() {
         val engine = GameEngine()
         val items = engine.gameState.value.compoundItems.map { it.copy() }
