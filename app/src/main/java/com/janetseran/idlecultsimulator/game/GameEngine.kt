@@ -1169,6 +1169,9 @@ class GameEngine(
             baseWorshipPerTap
         }
 
+        if (currentState.isCommendationUnlocked("c_another_lane_buff"))
+            laneCapBase += currentState.activePreachersCount + currentState.superPreachersCount * 2
+
         val multiTargetMultFactor = if (currentState.isCommendationUnlocked("c_how_loud_can_they_get")) 1.75 else 1.5
         val laneCapMultFactor = if (currentState.isCommendationUnlocked("c_booming_business")) 1.75 else 1.5
 
@@ -1211,22 +1214,6 @@ class GameEngine(
                         "Multiplies final worship conversion power by 1.5"
                     }
                     if (upgrade.description != targetDesc) upgrade.copy(description = targetDesc) else upgrade
-                }
-                "e_super_preacher_bonus" ->{
-                    val targetMaxLevel = if (currentState.isCommendationUnlocked("c_something_extra")) {
-                        30
-                    } else {
-                        15
-                    }
-                    if (upgrade.maxLevel != targetMaxLevel) upgrade.copy(maxLevel = targetMaxLevel) else upgrade
-                }
-                "e_super_preacher_bonus" ->{
-                    val targetMaxLevel = if (currentState.isCommendationUnlocked("c_something_extra")) {
-                        30
-                    } else {
-                        15
-                    }
-                    if (upgrade.maxLevel != targetMaxLevel) upgrade.copy(maxLevel = targetMaxLevel) else upgrade
                 }
                 else -> upgrade
             }
@@ -1437,6 +1424,8 @@ class GameEngine(
                 "a_world_is_mine" -> currentState.maxRunFollowersAtSummon >= 8_000_000_000L
                 "a_threes_a_crowd" -> currentState.superPreachersCount >= 3
                 "a_that_was_fast" -> currentState.hasConvertedEntireSettlementInOneGo
+                "a_brand_recognition" -> currentState.merchCount >= 20
+                "a_liftoff" -> currentState.settlementLevel >= 31
                 else -> false
             }
 
@@ -1445,7 +1434,7 @@ class GameEngine(
                 achievement.unlockedTimestamp = System.currentTimeMillis()
                 chestAwardedCount += achievement.rewardChests
                 val chestText = if (achievement.rewardChests > 1) "${achievement.rewardChests} Care Packages" else "1 Care Package"
-                completedToasts.add("Achievement Unlocked: ${achievement.name}! (+$chestText)")
+                completedToasts.add("Achievement: ${achievement.name}! (+$chestText)")
             }
         }
 

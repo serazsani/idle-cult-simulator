@@ -469,6 +469,17 @@ object GameConfig {
                 costMultiplier = 1.90,
                 effectValuePerLevel = 0.05,
                 maxLevel = 10
+            ),
+            Upgrade(
+                id = "e_outsourcing_2",
+                name = "Outsourcing II",
+                description = "Unlocks +1 Super Preacher",
+                category = UpgradeCategory.ELDRITCH,
+                effectType = UpgradeEffectType.CONVERSION_RATE_PER_SETTLEMENT,
+                baseCost = 100000.0,
+                costMultiplier = 1.85,
+                effectValuePerLevel = 1.0,
+                maxLevel = 5
             )
         )
     }
@@ -683,7 +694,20 @@ object GameConfig {
                 name = "That was fast",
                 description = "Convert an entire settlement in one go",
                 rewardChests = 5
+            ),
+            Achievement(
+                id = "a_brand_recognition",
+                name = "Brand Recognition",
+                description = "Have 20 Cult Merch",
+                rewardChests = 5
+            ),
+            Achievement(
+                id = "a_liftoff",
+                name = "We have liftoff",
+                description = "Leave the planet the first time",
+                rewardChests = 10
             )
+
         )
     }
 
@@ -726,10 +750,10 @@ object GameConfig {
                 prerequisiteIds = listOf("c_vip_sacrifice")
             )
             /*to add:
-                c_stellar_neighborhood (unlock Stellar stage)
-                c_something_extra (voluntelling max level = 15) req c_stellar_neighborhood
-                c_outsourcing_2 (unlocks Outsourcing II eldritch upgrade: super expensive +1/2/3/4/5 super preachers) req c_something_extra
-                c_rsvp (unlocks ability to auto-buy preachers when req follower count is met) req c_stellar_neighborhood
+                c_stellar_neighborhood (unlock Stellar stage) requires c_booming_business and c_how_loud_can_they_get
+                c_another_lane_buff (preachers give +1 base lane cap, super preachers +2) req c_stellar_neighborhood
+                c_outsourcing_2 (unlocks Outsourcing II eldritch upgrade) req c_another_lane_buff
+                c_rsvp (automatically unlock preachers when follower count is met) req c_stellar_neighborhood
                 c_unlimited_power (upgrades dysangelism per level multi to 1.75) req c_rsvp
              */
         )
