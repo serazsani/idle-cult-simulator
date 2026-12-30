@@ -160,7 +160,7 @@ fun CthulhuPrestigeDialogContent(
                         colorFilter = ColorFilter.tint(EldritchGreen)
                     )
                     Text(
-                        text = " ${NumberFormatter.format(pointsGained.toDouble(),numberFormatMode)}$",
+                        text = " ${NumberFormatter.format(pointsGained.toDouble(),numberFormatMode)}",
                         color = EldritchGreen,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
