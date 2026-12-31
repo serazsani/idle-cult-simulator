@@ -131,7 +131,7 @@ fun EldritchGiftsScreen(
                 )
             } else {
                 val eldritchUpgrades = gameState.upgrades
-                    .filter { it.category == UpgradeCategory.ELDRITCH }
+                    .filter { it.category == UpgradeCategory.ELDRITCH && gameState.isUpgradeVisible(it) }
                     .sortedWith(compareBy({ it.isMaxed }, { gameState.getUpgradeCost(it) }))
 
                 LazyColumn(

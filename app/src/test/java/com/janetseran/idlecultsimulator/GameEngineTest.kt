@@ -2058,6 +2058,19 @@ class GameEngineTest {
     }
 
     @Test
+    fun testOutsourcing2UpgradeVisibility() {
+        val engine = GameEngine()
+        val outsourcing2 = engine.gameState.value.upgrades.first { it.id == "e_outsourcing_2" }
+
+        assertFalse("Outsourcing II should be hidden when c_outsourcing_2 commendation is locked", engine.gameState.value.isUpgradeVisible(outsourcing2))
+
+        val stateWithCommendation = engine.gameState.value.copyWithCommendation("c_outsourcing_2", true)
+        setGameState(engine, stateWithCommendation)
+
+        assertTrue("Outsourcing II should be visible when c_outsourcing_2 commendation is unlocked", engine.gameState.value.isUpgradeVisible(outsourcing2))
+    }
+
+    @Test
     fun testOnlineOnlyUpgradesDoNotApplyInOfflineProgress() {
         val result = OfflineProgressCalculator.calculateOfflineProgress(
             offlineDurationSec = 10.0,
