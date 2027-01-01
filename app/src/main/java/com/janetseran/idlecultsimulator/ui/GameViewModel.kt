@@ -252,6 +252,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 achievements = com.janetseran.idlecultsimulator.game.GameConfig.createDefaultAchievements(),
                 hasConvertedEntireSettlementInOneGo = false,
                 maxWorldlyUpgradeCostPaid = 0.0,
+                maxSuperUpgradeCostPaid = 0.0,
                 maxRunFollowersAtSummon = 0L,
                 totalSacrifices = 0L,
                 totalSummons = 0L,

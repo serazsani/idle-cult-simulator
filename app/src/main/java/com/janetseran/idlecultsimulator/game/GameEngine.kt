@@ -721,6 +721,10 @@ class GameEngine(
             val updatedState = _gameState.value
             val newMax = maxOf(updatedState.maxWorldlyUpgradeCostPaid, cost)
             _gameState.value = updatedState.copy(maxWorldlyUpgradeCostPaid = newMax)
+        } else if (upgrade.category == UpgradeCategory.SUPERNATURAL) {
+            val updatedState = _gameState.value
+            val newMax = maxOf(updatedState.maxSuperUpgradeCostPaid, cost)
+            _gameState.value = updatedState.copy(maxSuperUpgradeCostPaid = newMax)
         }
         recalculateUpgradeEffects()
         return true
@@ -960,6 +964,7 @@ class GameEngine(
             quests = currentState.quests,
             achievements = currentState.achievements,
             maxWorldlyUpgradeCostPaid = currentState.maxWorldlyUpgradeCostPaid,
+            maxSuperUpgradeCostPaid = currentState.maxSuperUpgradeCostPaid,
             maxRunFollowersAtSummon = newMaxRunFollowersAtSummon,
             totalSacrificesCount = currentState.totalSacrificesCount,
             totalSummonsCount = newTotalSummons,
@@ -1418,6 +1423,12 @@ class GameEngine(
                 "a_baby_steps" -> currentState.totalAllTimeConvertedResidents >= 1L
                 "a_big_spender" -> currentState.maxWorldlyUpgradeCostPaid > 1_000_000.0
                 "a_billionaire" -> currentState.maxWorldlyUpgradeCostPaid > 1_000_000_000.0
+                "a_lot_of_zeroes" -> currentState.maxWorldlyUpgradeCostPaid > 1E16
+                "a_avogadro" -> currentState.maxWorldlyUpgradeCostPaid > 6.02E23
+                "a_scary_number" -> currentState.maxSuperUpgradeCostPaid > 666_666.0
+                "a_upside_down" -> currentState.maxSuperUpgradeCostPaid > 999_999_999.0
+                "a_increasing_faith" -> currentState.maxSuperUpgradeCostPaid > 12_345_678_910.0
+                "a_ups_and_downs" -> currentState.maxSuperUpgradeCostPaid > 1.2345678909876544E18
                 "a_my_evil_lair" -> currentState.isCompoundUnlocked
                 "a_teleconversion" -> currentState.multiTargetCount >= 30
                 "a_brunch_time" -> currentState.maxRunFollowersAtSummon >= 1_000_000L
@@ -1493,6 +1504,7 @@ class GameEngine(
             achievements = loaded.achievements,
             hasConvertedEntireSettlementInOneGo = loaded.hasConvertedEntireSettlementInOneGo,
             maxWorldlyUpgradeCostPaid = loaded.maxWorldlyUpgradeCostPaid,
+            maxSuperUpgradeCostPaid = loaded.maxSuperUpgradeCostPaid,
             maxRunFollowersAtSummon = loaded.maxRunFollowersAtSummon,
             totalSacrificesCount = loaded.totalSacrifices,
             totalSummonsCount = loaded.totalSummons,

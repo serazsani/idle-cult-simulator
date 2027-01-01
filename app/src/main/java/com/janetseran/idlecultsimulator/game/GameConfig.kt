@@ -476,8 +476,8 @@ object GameConfig {
                 description = "Unlocks +1 Super Preacher",
                 category = UpgradeCategory.ELDRITCH,
                 effectType = UpgradeEffectType.CONVERSION_RATE_PER_SETTLEMENT,
-                baseCost = 100000.0,
-                costMultiplier = 1.85,
+                baseCost = 123456.0,
+                costMultiplier = 2.75,
                 effectValuePerLevel = 1.0,
                 maxLevel = 5
             )
@@ -657,6 +657,42 @@ object GameConfig {
                 id = "a_billionaire",
                 name = "Billionaire",
                 description = "Buy a Worldly upgrade for more than $1,000,000,000",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_lot_of_zeroes",
+                name = "That's a lot of zeroes",
+                description = "Buy a Worldly upgrade for more than $10,000,000,000,000,000",
+                rewardChests = 5
+            ),
+            Achievement(
+                id = "a_avogadro",
+                name = "Avogadro's Credit Card",
+                description = "Buy a Worldly upgrade for more than $6.02×10²³",
+                rewardChests = 5
+            ),
+            Achievement(
+                id = "a_scary_number",
+                name = "Scary Number",
+                description = "Buy a Supernatural upgrade for more than ✧666,666",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_upside_down",
+                name = "Upside Down",
+                description = "Buy a Supernatural upgrade for more than ✧999,999,999",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_increasing_faith",
+                name = "Increasingly Faithful",
+                description = "Buy a Supernatural upgrade for more than ✧12,345,678,910",
+                rewardChests = 3
+            ),
+            Achievement(
+                id = "a_ups_and_downs",
+                name = "Ups and Downs",
+                description = "Buy a Supernatural upgrade for more than ✧1,234,567,890,987,654,321",
                 rewardChests = 5
             ),
             Achievement(

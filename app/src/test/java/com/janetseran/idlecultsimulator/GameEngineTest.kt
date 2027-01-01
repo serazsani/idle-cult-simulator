@@ -1399,6 +1399,30 @@ class GameEngineTest {
     }
 
     @Test
+    fun testAchievementsSupernaturalFaithSpending() {
+        val engine = GameEngine()
+        setGameState(engine, engine.gameState.value.copy(
+            maxSuperUpgradeCostPaid = 700_000.0
+        ))
+
+        var toasts = engine.evaluateAchievements()
+        assertTrue(toasts.any { it.contains("Scary Number") })
+        assertFalse(toasts.any { it.contains("Upside Down") })
+
+        val scaryAch = engine.gameState.value.achievements.find { it.id == "a_scary_number" }!!
+        assertTrue(scaryAch.isUnlocked)
+
+        setGameState(engine, engine.gameState.value.copy(
+            maxSuperUpgradeCostPaid = 1_000_000_000.0
+        ))
+
+        toasts = engine.evaluateAchievements()
+        assertTrue(toasts.any { it.contains("Upside Down") })
+        val upsideDownAch = engine.gameState.value.achievements.find { it.id == "a_upside_down" }!!
+        assertTrue(upsideDownAch.isUnlocked)
+    }
+
+    @Test
     fun testAchievementsTeleconversionAndThreesACrowd() {
         val engine = GameEngine()
         setGameState(engine, engine.gameState.value.copy(

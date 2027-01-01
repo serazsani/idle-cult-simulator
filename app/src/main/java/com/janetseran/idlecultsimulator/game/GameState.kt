@@ -66,6 +66,7 @@ data class GameState(
     val achievements: List<Achievement> = GameConfig.createDefaultAchievements(),
     val hasConvertedEntireSettlementInOneGo: Boolean = false,
     val maxWorldlyUpgradeCostPaid: Double = 0.0,
+    val maxSuperUpgradeCostPaid: Double = 0.0,
     val maxRunFollowersAtSummon: Long = 0L,
     val totalSacrificesCount: Long = 0L,
     val totalSummonsCount: Long = 0L,

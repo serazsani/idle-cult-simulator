@@ -31,6 +31,7 @@ class GameSaveManager(context: Context) {
         private const val KEY_ACHIEVEMENT_TIMESTAMP_PREFIX = "achievement_timestamp_"
         private const val KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO = "has_converted_entire_settlement_in_one_go"
         private const val KEY_MAX_WORLDLY_UPGRADE_COST = "max_worldly_upgrade_cost"
+        private const val KEY_MAX_SUPER_UPGRADE_COST = "max_super_upgrade_cost"
         private const val KEY_MAX_RUN_FOLLOWERS_AT_SUMMON = "max_run_followers_at_summon"
         private const val KEY_TOTAL_SACRIFICES = "total_sacrifices"
         private const val KEY_TOTAL_SUMMONS = "total_summons"
@@ -136,6 +137,7 @@ class GameSaveManager(context: Context) {
             }
             putBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, state.hasConvertedEntireSettlementInOneGo)
             putString(KEY_MAX_WORLDLY_UPGRADE_COST, state.maxWorldlyUpgradeCostPaid.toString())
+            putString(KEY_MAX_SUPER_UPGRADE_COST, state.maxSuperUpgradeCostPaid.toString())
             putLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, state.maxRunFollowersAtSummon)
             putBoolean(KEY_IS_AUTO_SACRIFICE_ACTIVE, state.isAutoSacrificeActive)
             putInt(KEY_TUTORIAL_STEP, state.tutorialStep)
@@ -180,6 +182,7 @@ class GameSaveManager(context: Context) {
         val chestsSinceLastJackpot = prefs.getInt(KEY_CHESTS_SINCE_LAST_JACKPOT, 0)
 
         val savedMaxWorldlyCost = prefs.getString(KEY_MAX_WORLDLY_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
+        val savedMaxSuperCost = prefs.getString(KEY_MAX_SUPER_UPGRADE_COST, "0.0")?.toDoubleOrNull() ?: 0.0
         val savedMaxRunFollowersAtSummon = prefs.getLong(KEY_MAX_RUN_FOLLOWERS_AT_SUMMON, 0L)
         val hasConvertedEntireSettlementInOneGo = prefs.getBoolean(KEY_HAS_CONVERTED_ENTIRE_SETTLEMENT_IN_ONE_GO, false)
         val isAutoSacrificeActive = prefs.getBoolean(KEY_IS_AUTO_SACRIFICE_ACTIVE, false)
@@ -247,6 +250,20 @@ class GameSaveManager(context: Context) {
             }
         }
 
+        var calculatedMaxSuperCost = savedMaxSuperCost
+        if (calculatedMaxSuperCost == 0.0) {
+            val fancyRitualCount = defaultItems.find { it.id == "fancy_ritual" }?.count ?: 0
+            val discountMultiplier = 0.98.pow(fancyRitualCount.toDouble())
+            defaultUpgrades.filter { it.category == UpgradeCategory.SUPERNATURAL && it.currentLevel > 0 }.forEach { up ->
+                for (lvl in 1..up.currentLevel) {
+                    val cost = up.baseCost * up.costMultiplier.pow((lvl - 1).toDouble()) * discountMultiplier
+                    if (cost > calculatedMaxSuperCost) {
+                        calculatedMaxSuperCost = cost
+                    }
+                }
+            }
+        }
+
         return LoadedData(
             settlementLevel = level,
             money = money,
@@ -265,6 +282,7 @@ class GameSaveManager(context: Context) {
             achievements = defaultAchievements,
             hasConvertedEntireSettlementInOneGo = hasConvertedEntireSettlementInOneGo,
             maxWorldlyUpgradeCostPaid = calculatedMaxWorldlyCost,
+            maxSuperUpgradeCostPaid = calculatedMaxSuperCost,
             maxRunFollowersAtSummon = savedMaxRunFollowersAtSummon,
             totalSacrifices = totalSacrifices,
             totalSummons = totalSummons,
@@ -346,6 +364,7 @@ class GameSaveManager(context: Context) {
         val achievements: List<Achievement>,
         val hasConvertedEntireSettlementInOneGo: Boolean = false,
         val maxWorldlyUpgradeCostPaid: Double,
+        val maxSuperUpgradeCostPaid: Double = 0.0,
         val maxRunFollowersAtSummon: Long,
         val totalSacrifices: Long,
         val totalSummons: Long,
